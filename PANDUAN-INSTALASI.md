@@ -156,6 +156,22 @@ Kolom Dokter di Pendaftaran Baru kini kotak pencarian: ketik sebagian nama atau 
 
 **Data Pasien**: urutan kini dari tanggal terlama ke terbaru, lalu jam paling awal (Pagi sebelum Sore). Klik judul kolom **Tanggal** untuk membalik urutan.
 
+## UPDATE — WhatsApp otomatis ke pasien saat didaftarkan + Fitur lanjutan
+
+**Cara kerja:** begitu pasien didaftarkan dengan nomor HP, pesan bukti (template **Pesan bukti booking** di Pengaturan → Umum, berisi tautan tiket) masuk antrean dan dikirim otomatis lewat Fonnte, paling lama sekitar 1 menit. Pasien tanpa nomor HP tidak dikirimi apa-apa. Tombol kirim manual tetap ada sebagai "Kirim ulang manual".
+
+**Memasang**
+1. Ganti `Notifikasi.gs`, `Kode.gs`, `Pendaftaran.gs` di Apps Script → Simpan → Deploy → Kelola deployment → Versi baru.
+2. Salin ZIP frontend ke repo tanpa menimpa `js/config.js`, push, Ctrl+F5.
+3. Daftar di fonnte.com, hubungkan nomor **HP Polex** (scan QR WhatsApp), salin token perangkat.
+4. Aplikasi → Pengaturan → **Fitur lanjutan: aktif** → menu **Notifikasi WhatsApp** → isi token Fonnte, nyalakan WhatsApp otomatis, dan pastikan baris "Bukti booking otomatis ke pasien" dicentang WA → simpan.
+5. Pastikan jam pemicu aktif: di editor Apps Script jalankan sekali fungsi `pasangTrigger` agar antrean diproses tiap menit.
+6. Coba daftarkan satu pasien dengan nomor Anda sendiri.
+
+**Fitur lanjutan** kini hanya berisi **Notifikasi WhatsApp** dan **CRM Kontak**. Menu Konfirmasi dan Antrean disembunyikan.
+
+Catatan: Fonnte layanan berbayar pihak ketiga. Kirim hanya ke pasien yang mendaftar, jangan massal, agar nomor tidak dibatasi WhatsApp.
+
 ## Cara pakai singkat
 
 - **Pendaftaran Baru**: pilih Appointment/Onsite → tanggal → jam kunjungan (bebas, format 24 jam) & dokter → pasien terdaftar *atau* pasien baru (otomatis kartu **SASA**) → penjamin → **F4** simpan. Onsite langsung *Hadir* + nomor antrean.

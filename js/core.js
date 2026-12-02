@@ -165,19 +165,19 @@ window.addEventListener('hashchange', route);
 // ---------- shell (sidebar + topbar) ----------
 const NAV = [
   { g: 'Operasional', items: [
-    { p: '/', t: 'Beranda', i: 'home' }, { p: '/daftar', t: 'Pendaftaran Baru', i: 'plus' }, { p: '/rekap', t: 'Rekap Hari Ini', i: 'list' }, { p: '/konfirmasi', t: 'Konfirmasi Booking', i: 'checkc', cnt: 'menunggu', lama: 1 },
-    { p: '/antrean', t: 'Check-in & Antrean', i: 'ticket', lama: 1 }] },
+    { p: '/', t: 'Beranda', i: 'home' }, { p: '/daftar', t: 'Pendaftaran Baru', i: 'plus' }, { p: '/rekap', t: 'Rekap Hari Ini', i: 'list' }, { p: '/konfirmasi', t: 'Konfirmasi Booking', i: 'checkc', cnt: 'menunggu', off: 1 },
+    { p: '/antrean', t: 'Check-in & Antrean', i: 'ticket', off: 1 }] },
   { g: 'Data', items: [{ p: '/data', t: 'Data Pasien', i: 'users' }, { p: '/laporan', t: 'Laporan & Grafik', i: 'chart' }] },
   { g: 'Administrasi', admin: true, items: [{ p: '/jadwal', t: 'Dokter', i: 'stetho' }, { p: '/wa', t: 'Notifikasi WhatsApp', i: 'wa', lama: 1 }, { p: '/crm', t: 'CRM Kontak', i: 'user', lama: 1 }, { p: '/pengaturan', t: 'Pengaturan', i: 'sliders' }] }
 ];
-const BNAV = [{ p: '/', t: 'Beranda', i: 'home' }, { p: '/daftar', t: 'Daftar', i: 'plus' }, { p: '/rekap', t: 'Rekap', i: 'list' }, { p: '/konfirmasi', t: 'Konfirmasi', i: 'checkc', lama: 1 }, { p: '/antrean', t: 'Antrean', i: 'ticket', lama: 1 }, { p: '/data', t: 'Data', i: 'users' }];
+const BNAV = [{ p: '/', t: 'Beranda', i: 'home' }, { p: '/daftar', t: 'Daftar', i: 'plus' }, { p: '/rekap', t: 'Rekap', i: 'list' }, { p: '/konfirmasi', t: 'Konfirmasi', i: 'checkc', off: 1 }, { p: '/antrean', t: 'Antrean', i: 'ticket', off: 1 }, { p: '/data', t: 'Data', i: 'users' }];
 function shell() {
   const nama = (App.boot && App.boot.config && App.boot.config.nama) || CFG.NAMA, parts = nama.split(' ');
   $('#app').innerHTML = '<aside class="side" id="side"><div class="brand"><div class="nm">' + esc(parts.slice(0, -1).join(' ')) + ' <b>' + esc(parts.slice(-1)) + '</b></div><div class="sub">Registration Suite</div></div><nav class="nav" id="nav">' +
-    NAV.filter(g => !g.admin || isAdmin()).map(g => '<div class="grp">' + g.g + '</div>' + g.items.filter(n => !n.lama || fiturLama()).map(n => '<a data-p="' + n.p + '" href="#' + n.p + '">' + ic(n.i, 19) + '<span>' + n.t + '</span>' + (n.cnt ? '<span class="cnt hide" data-cnt="' + n.cnt + '"></span>' : '') + '</a>').join('')).join('') +
+    NAV.filter(g => !g.admin || isAdmin()).map(g => '<div class="grp">' + g.g + '</div>' + g.items.filter(n => !n.off && (!n.lama || fiturLama())).map(n => '<a data-p="' + n.p + '" href="#' + n.p + '">' + ic(n.i, 19) + '<span>' + n.t + '</span>' + (n.cnt ? '<span class="cnt hide" data-cnt="' + n.cnt + '"></span>' : '') + '</a>').join('')).join('') +
     '</nav><div class="me"><div class="avatar">' + esc((App.user.nama || '?').charAt(0).toUpperCase()) + '</div><div class="grow"><div class="n">' + esc(App.user.nama) + '</div><div class="r">' + (isAdmin() ? 'Administrator' : 'Petugas Pendaftaran') + '</div></div><button id="btn-out" aria-label="Keluar" title="Keluar">' + ic('logout', 18) + '</button></div></aside><div class="scrim" id="scrim"></div>' +
     '<div class="main"><header class="top"><button class="burger" id="burger" aria-label="Menu">' + ic('menu', 24) + '</button><div class="ttl" id="ttl"></div><span class="grow"></span><span class="date">' + tglHari(todayStr()) + '</span><button class="btn sm ico ghost" id="btn-pw" title="Ganti kata sandi" aria-label="Ganti kata sandi">' + ic('lock', 17) + '</button></header><main id="view"></main></div>' +
-    '<nav class="bnav">' + BNAV.filter(n => !n.lama || fiturLama()).map(n => '<a data-p="' + n.p + '" href="#' + n.p + '">' + ic(n.i, 21) + n.t + '</a>').join('') + '</nav>';
+    '<nav class="bnav">' + BNAV.filter(n => !n.off && (!n.lama || fiturLama())).map(n => '<a data-p="' + n.p + '" href="#' + n.p + '">' + ic(n.i, 21) + n.t + '</a>').join('') + '</nav>';
   const side = $('#side'), scrim = $('#scrim'); const tog = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); };
   $('#burger').onclick = () => tog(true); scrim.onclick = () => tog(false); $('#nav').onclick = e => { if (e.target.closest('a')) tog(false); };
   $('#btn-out').onclick = () => logout(); $('#btn-pw').onclick = ubahSandi;
