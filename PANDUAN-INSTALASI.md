@@ -179,6 +179,10 @@ Catatan: Fonnte layanan berbayar pihak ketiga. Kirim hanya ke pasien yang mendaf
 - **Fitur lanjutan**: saklar kini tersimpan otomatis saat diubah (sebelumnya baru tersimpan bila menekan Simpan di kartu lain, sehingga kembali nonaktif setelah reload). Halaman memuat ulang sendiri agar menu Notifikasi WhatsApp dan CRM muncul.
 - Pasang: ganti `Notifikasi.gs`, `Kode.gs`, `Pendaftaran.gs` → Deploy → Versi baru; salin ZIP frontend tanpa menimpa `js/config.js`; push; Ctrl+F5.
 
+## UPDATE — Tombol Check-in dihilangkan
+
+Tombol "Check-in" tidak lagi tampil di daftar maupun di detail pasien. Pasien lama berstatus Menunggu/Terkonfirmasi/Hadir kini bisa langsung ditandai **Selesai** atau **Batal**. Ganti `Pendaftaran.gs` (Deploy → Versi baru) dan salin ZIP frontend tanpa menimpa `js/config.js`.
+
 ## Cara pakai singkat
 
 - **Pendaftaran Baru**: pilih Appointment/Onsite → tanggal → jam kunjungan (bebas, format 24 jam) & dokter → pasien terdaftar *atau* pasien baru (otomatis kartu **SASA**) → penjamin → **F4** simpan. Onsite langsung *Hadir* + nomor antrean.

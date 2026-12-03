@@ -1,6 +1,6 @@
 // pages-a.js — komponen bersama booking, login, verifikasi publik, beranda, form pendaftaran
 'use strict';
-const TRANSISI_UI = { Terdaftar: ['Selesai', 'Batal'], Menunggu: ['Terdaftar', 'Terkonfirmasi', 'Batal'], Terkonfirmasi: ['Hadir', 'Batal'], Hadir: ['Selesai', 'Batal'], Selesai: [], Batal: ['Terdaftar'] };
+const TRANSISI_UI = { Terdaftar: ['Selesai', 'Batal'], Menunggu: ['Terdaftar', 'Selesai', 'Batal'], Terkonfirmasi: ['Selesai', 'Batal'], Hadir: ['Selesai', 'Batal'], Selesai: [], Batal: ['Terdaftar'] };
 const fiturLama = () => !!(App.boot && App.boot.config && App.boot.config.fiturLama);
 const hpOk = s => /^(0|62)8\d{7,12}$/.test(hp(s));
 const emailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
@@ -19,8 +19,7 @@ function tombolAksi(r) {
   const a = [];
   if (r.status === 'Terdaftar') return '<button class="btn sm pri" data-share="' + esc(r.id) + '">' + ic('wa', 14) + ' Kirim bukti</button>';
   if (r.status === 'Menunggu') a.push(['Terkonfirmasi', 'Konfirmasi', 'ok', 'check']);
-  if (r.status === 'Terkonfirmasi') a.push(['Hadir', 'Check-in', 'pri', 'ticket']);
-  if (r.status === 'Hadir') a.push(['Selesai', 'Selesai', 'pri', 'checkc']);
+  if (r.status === 'Hadir' || r.status === 'Terkonfirmasi') a.push(['Selesai', 'Selesai', 'pri', 'checkc']);
   return a.map(x => '<button class="btn sm ' + x[2] + '" data-st="' + x[0] + '" data-id="' + esc(r.id) + '">' + ic(x[3], 14) + ' ' + x[1] + '</button>').join('');
 }
 /** Pasang pendengar klik untuk tombol [data-st] dan baris [data-open] dalam sebuah wadah. */
