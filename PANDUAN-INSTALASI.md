@@ -183,6 +183,26 @@ Catatan: Fonnte layanan berbayar pihak ketiga. Kirim hanya ke pasien yang mendaf
 
 Tombol "Check-in" tidak lagi tampil di daftar maupun di detail pasien. Pasien lama berstatus Menunggu/Terkonfirmasi/Hadir kini bisa langsung ditandai **Selesai** atau **Batal**. Ganti `Pendaftaran.gs` (Deploy → Versi baru) dan salin ZIP frontend tanpa menimpa `js/config.js`.
 
+## UPDATE — Impor data lama kini membaca jam
+
+Kolom **Pagi/Sore** di spreadsheet lama yang berisi jam (misalnya 8:30:00 atau 15:00:00) kini ikut terbaca dan disimpan sebagai Jam pendaftaran.
+
+**Untuk data yang sudah terlanjur diimpor tanpa jam:** ganti `Admin.gs` (Deploy → Versi baru), lalu ulangi Pengaturan → Impor Data Lama dengan tab yang sama. Baris yang sudah ada tidak digandakan; yang jamnya masih kosong akan dilengkapi otomatis, dan hasilnya ditampilkan ("X di antaranya dilengkapi jamnya"). Aman diulang.
+
+## PERBAIKAN — Jam hasil impor lebih 7 menit
+
+Penyebab: sel jam di Google Sheets dibaca sebagai tanggal tahun 1899, dan zona waktu Jakarta pada tahun itu berbeda 7 menit dari sekarang. Kini jam dibaca dari teks yang tampil di sel. Ganti `Admin.gs` (Deploy → Versi baru), lalu **impor ulang tab yang sama**: jam pada baris hasil impor yang keliru otomatis dikoreksi. Pendaftaran yang Anda input sendiri lewat aplikasi tidak diubah.
+
+## UPDATE — Tab "Data Pendaftaran" di tautan laporan atasan
+
+Tautan laporan atasan kini punya dua tab: **Laporan & Grafik** dan **Data Pendaftaran** (hanya tampil; baris tidak bisa dibuka). Filter: tanggal dari/sampai (awal = hari ini), dokter, penjamin, Sasa/Lama, status (Terdaftar / WA Booking / Batal), dan pencarian nama/RM. Tersedia unduh Excel dan PDF.
+
+Data yang tampil: tanggal, jam, nama pasien, No RM, Sasa/Lama, penjamin, dokter, status. **Tidak** dikirim ke halaman ini: No HP, NIK, alamat, catatan.
+
+Pasang: ganti `Admin.gs` (Deploy → Versi baru), salin ZIP frontend tanpa menimpa `js/config.js`, push, Ctrl+F5. Tautan lama tetap berlaku.
+
+Catatan: karena kini memuat nama pasien, bagikan tautan hanya kepada atasan yang berwenang; bila bocor, tekan **Cabut** atau **Ganti kode** di menu Laporan.
+
 ## Cara pakai singkat
 
 - **Pendaftaran Baru**: pilih Appointment/Onsite → tanggal → jam kunjungan (bebas, format 24 jam) & dokter → pasien terdaftar *atau* pasien baru (otomatis kartu **SASA**) → penjamin → **F4** simpan. Onsite langsung *Hadir* + nomor antrean.

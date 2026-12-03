@@ -11,9 +11,46 @@ page('/lap/:kode', { pub: true, title: 'Laporan & Grafik', async render(el, p) {
   if (!j.success) { el.innerHTML = '<div class="ver"><div class="card pad center"><div style="color:var(--err)">' + ic('ban', 48) + '</div><h2 style="margin-top:8px">Tautan tidak berlaku</h2><p class="muted">' + esc(j.message || 'Tautan laporan tidak ditemukan atau sudah dicabut.') + '</p></div></div>'; return; }
   const dokter = (j.data.dokter || []).map(d => ({ ID_Dokter: d.id, Nama_Dokter: d.nama }));
   if (!App.boot) App.boot = { config: { nama: j.data.institusi || CFG.NAMA, alamat: '', telp: '' }, dokter: dokter, referensi: {} };
-  el.innerHTML = '<div id="lapw" style="max-width:1100px;margin:0 auto;padding:16px"></div>';
-  return laporanView($('#lapw'), { alive: () => true }, { kode: p.kode, dokter: dokter, nama: j.data.institusi });
+  if (!App.user) App.user = { nama: 'Pimpinan (tautan laporan)', peran: 'PUBLIK' };
+  el.innerHTML = '<div id="lapw" style="max-width:1100px;margin:0 auto;padding:16px"><div class="tabs" id="lt"><button data-t="lap" class="on">Laporan &amp; Grafik</button><button data-t="dat">Data Pendaftaran</button></div><div id="lt1"></div><div id="lt2" style="display:none"></div></div>';
+  const P = { kode: p.kode, dokter: dokter, jenis: j.data.jenis || [], nama: j.data.institusi }; let dataSiap = false;
+  $('#lt').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; $$('#lt button').forEach(x => x.classList.toggle('on', x === b)); $('#lt1').style.display = b.dataset.t === 'lap' ? '' : 'none'; $('#lt2').style.display = b.dataset.t === 'dat' ? '' : 'none'; if (b.dataset.t === 'dat' && !dataSiap) { dataSiap = true; dataPublikView($('#lt2'), P); } };
+  return laporanView($('#lt1'), { alive: () => true }, P);
 } });
+
+// Data pendaftaran hanya-baca untuk atasan (tanpa HP/NIK/alamat; baris tidak dapat dibuka)
+function dataPublikView(el, P) {
+  const S = { dari: todayStr(), sampai: todayStr(), dokter: '', jenis: '', sasa: '', status: '', cari: '', urut: 'asc', hal: 1, per: 50, rows: [], total: 0, ringkas: {} };
+  const STATUS = ['Terdaftar', 'WA Booking', 'Batal'], cls = s => s === 'WA Booking' ? 'WA' : s;
+  const stat = x => x.status === 'Batal' ? badge('Batal') : x.waBooking ? '<span class="bd2 s-WA">' + ic('wa', 12) + ' WA terkirim</span>' : badge('Terdaftar');
+  const filt = () => { const d = { kode: P.kode, urut: S.urut }; if (S.dari) d.dari = S.dari; if (S.sampai) d.sampai = S.sampai; if (S.dokter) d.dokterId = S.dokter; if (S.jenis) d.jenis = S.jenis; if (S.sasa) d.sasa = S.sasa; if (S.status) d.status = [S.status]; if (S.cari) d.cari = S.cari; return d; };
+  const rentang = () => (S.dari && S.sampai && S.dari === S.sampai) ? tglIndo(S.dari) : (S.dari || S.sampai) ? (S.dari ? tglIndo(S.dari) : '…') + ' s.d. ' + (S.sampai ? tglIndo(S.sampai) : '…') : 'Semua periode';
+  const berkas = () => 'Pendaftaran_' + (S.dari || 'awal') + (S.sampai && S.sampai !== S.dari ? '_sd_' + S.sampai : '');
+  const draw = () => {
+    const r = S.ringkas || {};
+    el.innerHTML = '<div class="ph"><div><h1>Data Pendaftaran</h1><div class="sub">Hanya tampil. ' + esc(rentang()) + '</div></div><div class="act"><button class="btn" id="pd-x">' + ic('download', 16) + ' Excel</button><button class="btn" id="pd-p">' + ic('file', 16) + ' PDF</button></div></div>' +
+      '<div class="card pad" style="margin-bottom:14px;padding:14px 16px"><div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div class="f"><label>Dari tanggal</label><input class="in" type="date" id="pd-dari" value="' + esc(S.dari) + '"></div><div class="f"><label>Sampai tanggal</label><input class="in" type="date" id="pd-sampai" value="' + esc(S.sampai) + '"></div><div class="f"><label>Dokter</label><select class="in" id="pd-dokter">' + opt(P.dokter.map(d => ({ v: d.ID_Dokter, l: d.Nama_Dokter })), S.dokter, 'Semua dokter') + '</select></div><div class="f"><label>Penjamin</label><select class="in" id="pd-jenis">' + opt(P.jenis, S.jenis, 'Semua') + '</select></div><div class="f"><label>Sasa / Lama</label><select class="in" id="pd-sasa">' + opt([{ v: 'Sasa', l: 'Sasa (baru)' }, { v: 'Lama', l: 'Lama' }], S.sasa, 'Semua') + '</select></div><div class="f"><label>Status</label><select class="in" id="pd-status">' + opt(STATUS, S.status, 'Semua') + '</select></div><div class="f"><label>Cari</label><input class="in" id="pd-cari" value="' + esc(S.cari) + '" placeholder="Nama / RM"></div></div></div>' +
+      '<div class="row wrap" style="margin-bottom:12px">' + STATUS.map(s => '<span class="bd2 s-' + cls(s) + '">' + s + ' ' + (r[s] || 0) + '</span>').join('') + '<span class="grow"></span><button class="btn sm ghost" id="pd-h">Hari ini</button><button class="btn sm ghost" id="pd-b">Bulan ini</button><b>' + S.total + ' data</b></div>' +
+      '<div class="card">' + (S.rows.length ? '<div class="tw"><table class="t stack"><thead><tr><th class="num">No</th><th><button type="button" class="btn ghost sm" id="pd-u" style="padding:0;min-height:0;font:inherit;text-transform:inherit;letter-spacing:inherit">Tanggal ' + (S.urut === 'asc' ? '▲' : '▼') + '</button></th><th>Jam</th><th>Pasien</th><th>No RM</th><th>Sasa/Lama</th><th>Penjamin</th><th>Dokter</th><th>Status</th></tr></thead><tbody>' + S.rows.map(x => '<tr><td data-l="No" class="num">' + esc(x.no) + '</td><td data-l="Tanggal" class="nowrap">' + esc(tglIndo(x.tgl, true)) + '</td><td data-l="Jam">' + esc(jamTxt(x)) + '</td><td data-l="Pasien"><div class="nm">' + esc(x.nama) + '</div></td><td data-l="No RM">' + esc(x.rm) + '</td><td data-l="Sasa/Lama">' + (x.sasa === 'Sasa' ? '<span class="chip gold">Sasa</span>' : '<span class="chip">Lama</span>') + '</td><td data-l="Penjamin">' + esc(x.jenis) + '</td><td data-l="Dokter">' + esc(x.dokter) + '</td><td data-l="Status">' + stat(x) + '</td></tr>').join('') + '</tbody></table></div>' + pager(S.total, S.hal, S.per) : '<div class="empty">' + ic('list', 36) + '<p>Tidak ada data pada filter ini.</p></div>') + '</div>';
+  };
+  const muat = async silent => { if (!silent) el.innerHTML = skel(6, 22); const d = Object.assign(filt(), { halaman: S.hal, per: S.per });
+    await swr('pdp:' + JSON.stringify(d), 'laporan.daftar', d, x => { S.rows = x.rows; S.total = x.total; S.ringkas = x.ringkas; draw(); }, { onError: j => { el.innerHTML = '<div class="card pad"><div class="empty"><p><b>Tidak dapat memuat data</b></p><p>' + esc(j.message || '') + '</p></div></div>'; } }); };
+  const semua = async () => { const j = await api('laporan.daftarExport', filt()); if (!j.success) { toast(j.message, 'err'); return null; } return j.data.rows; };
+  el.addEventListener('change', e => { const m = { 'pd-dari': 'dari', 'pd-sampai': 'sampai', 'pd-dokter': 'dokter', 'pd-jenis': 'jenis', 'pd-sasa': 'sasa', 'pd-status': 'status' }[e.target.id]; if (!m) return; S[m] = e.target.value; if (S.dari && S.sampai && S.dari > S.sampai) { if (m === 'dari') S.sampai = S.dari; else S.dari = S.sampai; } S.hal = 1; muat(); });
+  el.addEventListener('input', debounce(e => { if (e.target.id !== 'pd-cari') return; S.cari = e.target.value; S.hal = 1; muat(true).then(() => { const f = $('#pd-cari'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }); }, 300));
+  el.addEventListener('click', async e => {
+    const pg = e.target.closest('[data-pg]'); if (pg && !pg.disabled) { S.hal = +pg.dataset.pg; muat(); window.scrollTo({ top: 0 }); return; }
+    if (e.target.closest('#pd-u')) { S.urut = S.urut === 'asc' ? 'desc' : 'asc'; S.hal = 1; return muat(); }
+    if (e.target.closest('#pd-h')) { S.dari = S.sampai = todayStr(); S.hal = 1; return muat(); }
+    if (e.target.closest('#pd-b')) { const t = todayStr(); S.dari = t.slice(0, 8) + '01'; S.sampai = t; S.hal = 1; return muat(); }
+    const bx = e.target.closest('#pd-x'), bp = e.target.closest('#pd-p'); if (!bx && !bp) return;
+    const b = bx || bp; btnBusy(b, true); const rows = await semua(); btnBusy(b, false); if (!rows) return;
+    const judul = 'Data Pendaftaran — ' + rentang();
+    if (bx) { unduh(berkas() + '.xlsx', Xlsx.build([{ name: 'Pendaftaran', title: judul, subtitle: (App.boot.config.nama || '') + ' · diunduh ' + tglIndo(todayStr()) + ' · ' + rows.length + ' data', cols: [{ h: 'No', w: 6, type: 'num' }, { h: 'Tanggal', w: 13 }, { h: 'Jam', w: 8 }, { h: 'Nama Pasien', w: 28 }, { h: 'No RM', w: 16 }, { h: 'Sasa/Lama', w: 11 }, { h: 'Jenis Pasien', w: 20 }, { h: 'Nama Dokter', w: 28 }, { h: 'Status', w: 14 }], rows: rows.map((r, i) => [i + 1, r.tgl, r.jam || '', r.nama, r.rm || '', r.sasa, r.jenis, r.dokter, r.status]) }])); toast(rows.length + ' data diekspor ke Excel.', 'ok'); }
+    else eksporPdf(rows, judul, berkas(), (S.dokter ? 'Dokter: ' + ((P.dokter.find(d => d.ID_Dokter === S.dokter) || {}).Nama_Dokter || '') + ' · ' : '') + rows.length + ' data');
+  });
+  muat();
+}
 
 async function laporanView(el, ctx, P) {
   const thn = +todayStr().slice(0, 4), S = { tahun: String(thn), bulan: 0, dari: '', sampai: '', dok: '', D: null };
