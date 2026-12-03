@@ -172,6 +172,13 @@ Kolom Dokter di Pendaftaran Baru kini kotak pencarian: ketik sebagian nama atau 
 
 Catatan: Fonnte layanan berbayar pihak ketiga. Kirim hanya ke pasien yang mendaftar, jangan massal, agar nomor tidak dibatasi WhatsApp.
 
+## UPDATE — Filter status Data Pasien, tandai WA terkirim, perbaikan toggle Fitur lanjutan
+
+- **Data Pasien**: filter dan ringkasan status kini hanya **Terdaftar** (semua pasien yang tidak batal), **WA Booking** (pasien yang notifikasi WA bukti booking-nya sudah berhasil terkirim otomatis), dan **Batal**. Di tabel, pasien dengan WA terkirim diberi label hijau "WA terkirim". Kolom baru `WA_Booking` di sheet Pendaftaran dibuat otomatis.
+- **Pesan WA booking** selalu memuat tautan tiket `…/#/v/KODE`, walau template di Pengaturan belum memakai `{link}`.
+- **Fitur lanjutan**: saklar kini tersimpan otomatis saat diubah (sebelumnya baru tersimpan bila menekan Simpan di kartu lain, sehingga kembali nonaktif setelah reload). Halaman memuat ulang sendiri agar menu Notifikasi WhatsApp dan CRM muncul.
+- Pasang: ganti `Notifikasi.gs`, `Kode.gs`, `Pendaftaran.gs` → Deploy → Versi baru; salin ZIP frontend tanpa menimpa `js/config.js`; push; Ctrl+F5.
+
 ## Cara pakai singkat
 
 - **Pendaftaran Baru**: pilih Appointment/Onsite → tanggal → jam kunjungan (bebas, format 24 jam) & dokter → pasien terdaftar *atau* pasien baru (otomatis kartu **SASA**) → penjamin → **F4** simpan. Onsite langsung *Hadir* + nomor antrean.
