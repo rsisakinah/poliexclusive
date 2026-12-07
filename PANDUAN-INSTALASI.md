@@ -230,3 +230,24 @@ Catatan: karena kini memuat nama pasien, bagikan tautan hanya kepada atasan yang
 - Sandi disimpan ter-hash bertambah garam; 5× salah → terkunci 15 menit.
 - Frontend publik tidak berisi rahasia, hanya URL backend.
 - Backup: salin spreadsheet database secara berkala (tautan di *Pengaturan → Sistem*).
+
+
+---
+
+## UPDATE — Percepatan server (cache tabel) + tombol "Segarkan data"
+
+**Yang berubah**
+- Server kini menyimpan tabel Sheets di cache selama 10 menit. Daftar, rekap, laporan, slot dan dashboard tidak lagi membaca Sheets setiap dibuka (sebelumnya 4 kali baca ≈ 37 ribu sel per permintaan; sekarang 0).
+- Simpan pendaftaran: baca Sheets turun dari 6 kali (≈ 52 ribu sel) menjadi 2 kali (≈ 47 sel), dan daftar slot langsung terbarui dalam panggilan yang sama (tanpa panggilan tambahan).
+- Cache tampilan di peramban pindah ke sessionStorage (terhapus saat tab ditutup / keluar).
+
+**Cara pasang**
+1. Buka Apps Script, ganti isi `Kode.gs` dan `Admin.gs` dengan file terbaru. Simpan.
+2. Deploy → Kelola deployment → Edit → Versi baru → Deploy (URL tetap).
+3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.
+
+**Penting: mengedit Google Sheets langsung**
+Perubahan yang dibuat dari aplikasi langsung terlihat. Namun jika Anda mengedit sel di Google Sheets secara manual, aplikasi bisa tertinggal maksimal 10 menit. Setelah edit manual, buka **Pengaturan → Sistem → Segarkan data**.
+Baris yang Anda sisipkan manual tidak akan tertimpa saat ada pendaftaran baru.
+
+**Catatan**: angka di atas diukur di simulator, bukan di Google Apps Script asli; waktu nyata bisa berbeda.

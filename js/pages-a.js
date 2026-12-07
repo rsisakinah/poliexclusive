@@ -195,7 +195,7 @@ page('/', { title: 'Beranda', async render(el, p, q, ctx) {
   pasangAksiBaris(el, () => (D ? D.rows.concat(D.menunggu) : []), () => { invalidateCache(); load(); });
   const load = async () => { await swr('dash:' + tgl, 'dashboard', { tanggal: tgl }, (d, dariCache) => { if (!ctx.alive()) return; D = d; render(); }, { guard: ctx.alive }); };
   $('#dprev').onclick = () => { tgl = addDays(tgl, -1); load(); }; $('#dnext').onclick = () => { tgl = addDays(tgl, 1); load(); }; $('#dtoday').onclick = () => { tgl = todayStr(); load(); };
-  if (App.boot && App.boot.dashboard && App.boot.dashboard.tanggal === tgl && !LS.get('c:' + App.user.username + ':dash:' + tgl)) { D = App.boot.dashboard; render(); }
+  if (App.boot && App.boot.dashboard && App.boot.dashboard.tanggal === tgl && !SS.get('c:' + App.user.username + ':dash:' + tgl)) { D = App.boot.dashboard; render(); }
   const iv = setInterval(() => { if (document.visibilityState === 'visible') api('dashboard', { tanggal: tgl }).then(j => { if (j.success && ctx.alive()) { D = j.data; render(); } }); }, 45000);
   ctx.onLeave(() => clearInterval(iv)); load();
 } });
@@ -287,14 +287,15 @@ page('/daftar', { title: 'Pendaftaran Baru', async render(el, p, q, ctx) {
     if (S.pasien) d.pasienId = S.pasien.id;
     d.pasien = { nama: n, hp: h, nik: k, tglLahir: $('#pt').value, jk: $('#pj').value, email: em, rm: $('#pr').value.trim(), alamat: $('#pa').value.trim() };
     S.busy = true; const b = $('#fs'); btnBusy(b, true);
-    let j = await tulis('daftar.save', d, { reqId: S.reqId });
+    const sesudah = [['slot', { tanggal: S.tgl }]];   // slot terbaru ikut dalam 1 panggilan yang sama
+    let j = await tulis('daftar.save', d, { reqId: S.reqId, sesudah });
     if (j && j.data && j.data.perluKonfirmasi) {   // pasien sama sudah terdaftar di tanggal ini
       btnBusy(b, false);
       const ada = j.data.mirip.map(m => (m.jam ? m.jam + ' ' : '') + 'dengan ' + esc(m.dokter)).join(', ');
       const ya = await konfirmasi('Pasien sudah terdaftar hari itu', '<b>' + esc(j.data.nama) + '</b> sudah memiliki pendaftaran pada tanggal ini: ' + ada + '. Tetap simpan sebagai pendaftaran tambahan?', { ok: 'Tetap simpan' });
       if (!ya) { S.busy = false; S.reqId = uid(); return; }
       btnBusy(b, true); d.lanjut = true; S.reqId = uid();
-      j = await tulis('daftar.save', d, { reqId: S.reqId });
+      j = await tulis('daftar.save', d, { reqId: S.reqId, sesudah });
     }
     S.busy = false; btnBusy(b, false);
     if (!j) { if (S.slot) muatSlot(); return; }
@@ -304,7 +305,9 @@ page('/daftar', { title: 'Pendaftaran Baru', async render(el, p, q, ctx) {
     if (window.innerWidth < 1000) $('#rail').scrollIntoView({ behavior: 'smooth' });
     // formulir dikosongkan otomatis untuk pendaftaran berikutnya; tiket hasil tetap tampil agar bukti bisa dikirim
     { const h = S.hasil, kids = Array.from($('#rail').childNodes); kosongkan(); S.hasil = h; $('#rail').replaceChildren(...kids); }
-    S.slots = []; muatSlot();
+    const sl = j.sesudah && j.sesudah[0];
+    if (sl && sl.success && sl.data && sl.data.tanggal === S.tgl) { cacheSet('slot:' + S.tgl, sl.data); S.slots = sl.data.slot; renderSlot(); }   // 0 panggilan tambahan
+    else { S.slots = []; muatSlot(); }
     if (window.innerWidth >= 1000 && $('#fdq')) $('#fdq').focus();
   };
   $('#fs').onclick = simpan;

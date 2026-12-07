@@ -26,6 +26,12 @@ const akhirBulan = ym => { const p = ym.split('-').map(Number); return ym + '-' 
 const hp = s => String(s || '').replace(/\D/g, '');
 const hp62 = s => { let d = hp(s); if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d; };
 
+// ---------- penyimpanan sesi (data pasien hanya di sessionStorage: hilang saat tab/browser ditutup) ----------
+const SS = {
+  get(k, def) { try { const v = sessionStorage.getItem('px1:' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { sessionStorage.setItem('px1:' + k, JSON.stringify(v)); } catch (e) {} },
+  purge(prefix) { try { Object.keys(sessionStorage).filter(k => k.startsWith('px1:' + prefix)).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} }
+};
 // ---------- penyimpanan lokal (aman bila diblokir) ----------
 const LS = {
   get(k, def) { try { const v = localStorage.getItem('px1:' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
@@ -48,7 +54,7 @@ function saveSession(token, user, boot) {
 }
 function logout(expired) {
   const u = App.user && App.user.username;
-  App.token = null; App.user = null; App.boot = null; LS.del('sess'); if (u) LS.purge('c:' + u + ':');
+  App.token = null; App.user = null; App.boot = null; LS.del('sess'); if (u) { LS.purge('c:' + u + ':'); SS.purge('c:' + u + ':'); }
   if (expired) toast('Sesi berakhir. Silakan masuk kembali.', 'err');
   go('/login', true);
 }
@@ -58,7 +64,7 @@ const gasReady = () => CFG.GAS_URL && /^https?:\/\//.test(CFG.GAS_URL);
 async function api(action, data, o) {
   o = o || {};
   if (!gasReady()) return { success: false, code: 'CFG', message: 'URL backend belum diatur. Isi GAS_URL di js/config.js.' };
-  const body = JSON.stringify({ action, data: data || {}, token: App.token, reqId: o.write ? (o.reqId || uid()) : undefined });
+  const body = JSON.stringify({ action, data: data || {}, token: App.token, reqId: o.write ? (o.reqId || uid()) : undefined, sesudah: o.sesudah });
   const t0 = performance.now(); const tries = o.write ? 3 : 2;
   for (let i = 0; i < tries; i++) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), o.timeout || 28000);
@@ -82,16 +88,18 @@ async function tulis(action, data, o) {
 }
 /** Stale-while-revalidate: render cache segera (0 ms), lalu perbarui dari server. */
 async function swr(key, action, data, render, o) {
-  o = o || {}; const ck = 'c:' + (App.user ? App.user.username : '_') + ':' + key, hit = LS.get(ck);
+  o = o || {}; const ck = 'c:' + (App.user ? App.user.username : '_') + ':' + key, hit = SS.get(ck);
   let shown = false;
   if (hit && hit.d && !o.noCache) { try { render(hit.d, true); shown = true; } catch (e) { console.error(e); } }
   const j = await api(action, data, { quiet: true });
-  if (j.success) { LS.set(ck, { t: Date.now(), d: j.data }); if (!o.guard || o.guard()) render(j.data, false); }
+  if (j.success) { SS.set(ck, { t: Date.now(), d: j.data }); if (!o.guard || o.guard()) render(j.data, false); }
   else if (!shown && (!o.guard || o.guard())) { if (o.onError) o.onError(j); else renderError(j.message); }
   return j;
 }
 function renderError(msg) { const v = $('#view'); if (v) v.innerHTML = '<div class="card pad"><div class="empty">' + ic('alert', 36) + '<p><b>Tidak dapat memuat data</b></p><p>' + esc(msg || '') + '</p><button class="btn" onclick="route()">' + ic('refresh', 16) + ' Coba lagi</button></div></div>'; }
-function invalidateCache(...keys) { const p = 'c:' + (App.user ? App.user.username : '_') + ':'; keys.length ? keys.forEach(k => LS.purge(p + k)) : LS.purge(p); }
+function invalidateCache(...keys) { const p = 'c:' + (App.user ? App.user.username : '_') + ':'; keys.length ? keys.forEach(k => SS.purge(p + k)) : SS.purge(p); }
+/** Isi cache SWR langsung (mis. hasil _sesudah) tanpa panggilan tambahan. */
+function cacheSet(key, data) { SS.set('c:' + (App.user ? App.user.username : '_') + ':' + key, { t: Date.now(), d: data }); }
 
 // ---------- UI ----------
 function toast(msg, tipe) {

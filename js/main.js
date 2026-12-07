@@ -2,6 +2,7 @@
 (function () {
   window.addEventListener('error', e => console.error('UI error:', e.message));
   window.addEventListener('unhandledrejection', e => console.error('Promise ditolak:', e.reason));
+  try { Object.keys(localStorage).filter(k => k.startsWith('px1:c:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}   // buang cache data pasien versi lama
   if (!location.hash) location.hash = restoreSession() ? '#/' : '#/login'; else restoreSession();
   // peringatan koneksi
   window.addEventListener('offline', () => toast('Anda sedang offline. Perubahan tidak akan tersimpan.', 'err'));
