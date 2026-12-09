@@ -251,3 +251,16 @@ Perubahan yang dibuat dari aplikasi langsung terlihat. Namun jika Anda mengedit 
 Baris yang Anda sisipkan manual tidak akan tertimpa saat ada pendaftaran baru.
 
 **Catatan**: angka di atas diukur di simulator, bukan di Google Apps Script asli; waktu nyata bisa berbeda.
+
+
+---
+
+## UPDATE — Tombol "Kontrol"
+
+- Setiap pasien pada daftar hari ini (Beranda, Rekap, dan detail pasien) kini punya tombol **Kontrol**, kecuali yang berstatus Batal.
+- Isi tanggal dan jam kontrol (dokter bisa diganti, catatan boleh diisi), lalu **Buat kontrol**. Data pasien, HP, dan penjamin terisi otomatis.
+- Sistem membuat booking baru berstatus Terdaftar dan jenis pasien **Lama**. Bukti booking terkirim otomatis lewat Fonnte, dan pengingat jam 06.00 berjalan seperti biasa.
+- Catatan kontrol hanya masuk ke booking baru.
+- Pasien yang sudah punya booking di tanggal yang sama tetap memunculkan peringatan "Tetap simpan?".
+
+**Cara pasang:** hanya frontend. Unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**. Backend tidak berubah.

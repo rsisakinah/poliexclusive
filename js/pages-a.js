@@ -15,18 +15,21 @@ async function ubahStatus(r, ke, rerender, alasan) {
   if (!j.success) { Object.assign(r, lama); if (rerender) rerender(); toast(j.message || 'Gagal mengubah status.', 'err'); return false; }
   Object.assign(r, j.data); invalidateCache(); if (rerender) rerender(); toast(j.message, 'ok'); return true;
 }
+function tombolKontrol(r) { return r.status !== 'Batal' && r.tgl === todayStr() ? '<button class="btn sm" data-kt="' + esc(r.id) + '">' + ic('calendar', 14) + ' Kontrol</button>' : ''; }
 function tombolAksi(r) {
   const a = [];
-  if (r.status === 'Terdaftar') return '<button class="btn sm pri" data-share="' + esc(r.id) + '">' + ic('wa', 14) + ' Kirim bukti</button>';
+  if (r.status === 'Terdaftar') return '<button class="btn sm pri" data-share="' + esc(r.id) + '">' + ic('wa', 14) + ' Kirim bukti</button>' + tombolKontrol(r);
   if (r.status === 'Menunggu') a.push(['Terkonfirmasi', 'Konfirmasi', 'ok', 'check']);
   if (r.status === 'Hadir' || r.status === 'Terkonfirmasi') a.push(['Selesai', 'Selesai', 'pri', 'checkc']);
-  return a.map(x => '<button class="btn sm ' + x[2] + '" data-st="' + x[0] + '" data-id="' + esc(r.id) + '">' + ic(x[3], 14) + ' ' + x[1] + '</button>').join('');
+  return tombolKontrol(r) + a.map(x => '<button class="btn sm ' + x[2] + '" data-st="' + x[0] + '" data-id="' + esc(r.id) + '">' + ic(x[3], 14) + ' ' + x[1] + '</button>').join('');
 }
 /** Pasang pendengar klik untuk tombol [data-st] dan baris [data-open] dalam sebuah wadah. */
 function pasangAksiBaris(root, getRows, rerender) {
   root.addEventListener('click', async e => {
     const sh = e.target.closest('[data-share]');
     if (sh) { e.stopPropagation(); const r = getRows().find(x => x.id === sh.dataset.share); if (r) bagikanBukti(r, sh); return; }
+    const kt = e.target.closest('[data-kt]');
+    if (kt) { e.stopPropagation(); const r = getRows().find(x => x.id === kt.dataset.kt); if (r) bukaKontrol(r, rerender); return; }
     const b = e.target.closest('[data-st]');
     if (b) { e.stopPropagation(); const r = getRows().find(x => x.id === b.dataset.id); if (!r) return; btnBusy(b, true); await ubahStatus(r, b.dataset.st, rerender); return; }
     const o = e.target.closest('[data-open]'); if (o && !e.target.closest('button,a')) { const r = getRows().find(x => x.id === o.dataset.open); if (r) bukaDetail(r, rerender); }
@@ -78,6 +81,31 @@ async function salinGambar(r, btn) {
   } catch (e) { toast('Gambar belum dapat disalin: ' + (e && e.message || e), 'err'); }
   btnBusy(btn, false);
 }
+/** Kontrol: membuat booking baru (status Lama) dari pendaftaran hari ini; bukti WA terkirim otomatis seperti pendaftaran biasa. */
+function bukaKontrol(r, rerender) {
+  const dks = ((App.boot && App.boot.dokter) || []).filter(d => d.Aktif !== 'TIDAK' || d.ID_Dokter === r.dokterId);
+  modal({ title: 'Kontrol — ' + r.nama, body: '<div class="col"><div class="sm muted">Membuat booking baru dengan data yang sama. Bukti booking dikirim otomatis lewat WhatsApp.</div><div class="fg">' +
+    '<div class="f"><label for="kt-t">Tanggal kontrol <i>*</i></label><input class="in" type="date" id="kt-t" min="' + todayStr() + '"></div>' +
+    '<div class="f"><label for="kt-j">Jam kunjungan <i>*</i></label><input class="in" type="time" id="kt-j"></div>' +
+    '<div class="f full"><label for="kt-d">Dokter</label><select class="in" id="kt-d">' + dks.map(d => '<option value="' + esc(d.ID_Dokter) + '"' + (d.ID_Dokter === r.dokterId ? ' selected' : '') + '>' + esc(d.Nama_Dokter) + '</option>').join('') + '</select></div>' +
+    '<div class="f full"><label for="kt-c">Catatan kontrol</label><textarea class="in" id="kt-c" maxlength="500"></textarea></div></div></div>',
+    buttons: [{ t: 'Batal', v: null }, { t: 'Buat kontrol', c: 'pri', fn: async el => {
+      const g = id => $('#' + id, el).value; clearErr(el);
+      if (!g('kt-t')) { fieldErr($('#kt-t', el), 'Pilih tanggal kontrol.'); return false; }
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(g('kt-j'))) { fieldErr($('#kt-j', el), 'Isi jam kunjungan.'); return false; }
+      const d = { tanggal: g('kt-t'), jam: g('kt-j'), dokterId: g('kt-d'), jenisPasien: r.jenis, sasa: 'Lama', catatan: g('kt-c').trim(), kunjungan: g('kt-t') === todayStr() ? 'Onsite' : 'Appointment' };
+      if (r.pasienId) d.pasienId = r.pasienId; else d.pasien = { nama: r.nama, hp: r.hp, rm: r.rm, nik: r.nik, alamat: r.alamat };
+      const reqId = uid();
+      let j = await tulis('daftar.save', d, { reqId });
+      if (j && j.data && j.data.perluKonfirmasi) {
+        const ok = await konfirmasi('Pasien sudah terdaftar hari itu', esc(j.data.nama) + ' sudah memiliki pendaftaran pada tanggal ini: ' + j.data.mirip.map(m => (m.jam || '') + ' dengan ' + esc(m.dokter)).join(', ') + '. Tetap simpan?', { ok: 'Tetap simpan' });
+        if (!ok) return false;
+        j = await tulis('daftar.save', Object.assign({ lanjut: true }, d), { reqId });
+      }
+      if (!j) return false;
+      invalidateCache(); toast(j.data && j.data.waLewat ? 'Kontrol dibuat. Jam kunjungan sudah lewat, bukti WA tidak dikirim otomatis.' : 'Kontrol dibuat. Bukti booking dikirim otomatis via WhatsApp.', 'ok');
+      if (rerender) rerender(); return true; } }] });
+}
 function bukaDetail(r, rerender) {
   const nm = r.nama, st = TRANSISI_UI[r.status] || [];
   const dl = [['Kode booking', '<span class="code">' + esc(r.id) + '</span>'], ['Status', badge(r.status)], ['Jenis kunjungan', esc(r.kunjungan) + ' · ' + (r.sasa === 'Sasa' ? '<span class="chip gold">SASA (baru)</span>' : '<span class="chip">Lama</span>')],
@@ -88,6 +116,7 @@ function bukaDetail(r, rerender) {
   const add = (id, label, ico, cls) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.dataset.a = id; b.innerHTML = ic(ico, 16) + ' ' + label; bar.appendChild(b); };
   if (r.status !== 'Batal') { add('share', 'Kirim bukti', 'wa', 'pri'); add('gambar', 'Salin gambar + pesan', 'copy'); add('bukti', 'Unduh PDF', 'file'); }
   add('edit', 'Ubah data', 'edit');
+  if (r.status !== 'Batal' && r.tgl === todayStr()) add('kontrol', 'Kontrol', 'calendar');
   if (['Terdaftar', 'Menunggu', 'Terkonfirmasi'].includes(r.status)) add('jadwal', 'Jadwal ulang', 'calendar');
   st.forEach(s => add('st:' + s, s === 'Batal' ? 'Batalkan' : s === 'Menunggu' && r.status === 'Batal' ? 'Aktifkan kembali' : s === 'Menunggu' ? 'Kembali ke menunggu' : s === 'Hadir' ? 'Check-in' : s === 'Terkonfirmasi' ? 'Konfirmasi' : s, s === 'Batal' ? 'ban' : 'check', s === 'Batal' ? 'dng' : (s === 'Terkonfirmasi' || s === 'Hadir' || s === 'Selesai') ? 'pri' : ''));
   if (isAdmin()) add('hapus', 'Hapus', 'trash', 'dng');
@@ -95,7 +124,7 @@ function bukaDetail(r, rerender) {
   bar.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'bukti') return cetakBukti(r, b); if (a === 'gambar') return salinGambar(r, b); if (a === 'share') return bagikanBukti(r, b); if (a === 'wa') return kirimWA(r);
-    if (a === 'edit') { m.close(); return ubahCatatan(r, rerender); } if (a === 'jadwal') { m.close(); return jadwalUlang(r, rerender); }
+    if (a === 'kontrol') { m.close(); return bukaKontrol(r, rerender); } if (a === 'edit') { m.close(); return ubahCatatan(r, rerender); } if (a === 'jadwal') { m.close(); return jadwalUlang(r, rerender); }
     if (a === 'hapus') { const ok = await konfirmasi('Hapus data pendaftaran?', 'Data <b>' + esc(r.nama) + '</b> (' + esc(r.id) + ') akan dihapus permanen dan tidak dapat dikembalikan.', { bahaya: true, ok: 'Hapus permanen' }); if (!ok) return; const j = await tulis('daftar.delete', { id: r.id }); if (j) { invalidateCache(); m.close(); if (rerender) rerender('hapus', r); } return; }
     if (a.startsWith('st:')) { const ke = a.slice(3); let alasan; if (ke === 'Batal') { alasan = await konfirmasi('Batalkan booking?', 'Booking <b>' + esc(r.nama) + '</b> akan dibatalkan.', { alasan: 'Alasan pembatalan', bahaya: true, ok: 'Ya, batalkan' }); if (!alasan) return; } m.close(); await ubahStatus(r, ke, rerender, alasan); }
   };
