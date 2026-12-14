@@ -264,3 +264,21 @@ Baris yang Anda sisipkan manual tidak akan tertimpa saat ada pendaftaran baru.
 - Pasien yang sudah punya booking di tanggal yang sama tetap memunculkan peringatan "Tetap simpan?".
 
 **Cara pasang:** hanya frontend. Unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**. Backend tidak berubah.
+
+
+---
+
+## UPDATE — Urutan pasien: jam, lalu dokter (abjad)
+
+Pada jam yang sama, pasien kini dikelompokkan per dokter, diurutkan abjad nama dokter (gelar "dr." dan "drg." diabaikan). Di dalam satu dokter, urutan tetap sesuai pendaftaran. Berlaku di Rekap (termasuk gambar yang dikirim kepala poli), daftar pendaftaran, dan Beranda.
+
+**Cara pasang:** ganti isi `Pendaftaran.gs` di Apps Script dengan file terbaru, simpan, lalu Deploy → Kelola deployment → Edit → Versi baru → Deploy. Frontend tidak berubah.
+
+
+---
+
+## UPDATE — Tombol "Kontrol" juga untuk hari sebelumnya
+
+Tombol **Kontrol** kini tersedia untuk pasien hari ini **dan hari-hari sebelumnya** (kecuali berstatus Batal), baik di baris daftar maupun di detail pasien (menu Data, Rekap, atau Beranda dengan tanggal lain). Pendaftaran pada tanggal mendatang tidak mendapat tombol ini.
+
+**Cara pasang:** hanya frontend. Unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.

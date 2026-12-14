@@ -15,7 +15,7 @@ async function ubahStatus(r, ke, rerender, alasan) {
   if (!j.success) { Object.assign(r, lama); if (rerender) rerender(); toast(j.message || 'Gagal mengubah status.', 'err'); return false; }
   Object.assign(r, j.data); invalidateCache(); if (rerender) rerender(); toast(j.message, 'ok'); return true;
 }
-function tombolKontrol(r) { return r.status !== 'Batal' && r.tgl === todayStr() ? '<button class="btn sm" data-kt="' + esc(r.id) + '">' + ic('calendar', 14) + ' Kontrol</button>' : ''; }
+function tombolKontrol(r) { return r.status !== 'Batal' && r.tgl <= todayStr() ? '<button class="btn sm" data-kt="' + esc(r.id) + '">' + ic('calendar', 14) + ' Kontrol</button>' : ''; }
 function tombolAksi(r) {
   const a = [];
   if (r.status === 'Terdaftar') return '<button class="btn sm pri" data-share="' + esc(r.id) + '">' + ic('wa', 14) + ' Kirim bukti</button>' + tombolKontrol(r);
@@ -116,7 +116,7 @@ function bukaDetail(r, rerender) {
   const add = (id, label, ico, cls) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.dataset.a = id; b.innerHTML = ic(ico, 16) + ' ' + label; bar.appendChild(b); };
   if (r.status !== 'Batal') { add('share', 'Kirim bukti', 'wa', 'pri'); add('gambar', 'Salin gambar + pesan', 'copy'); add('bukti', 'Unduh PDF', 'file'); }
   add('edit', 'Ubah data', 'edit');
-  if (r.status !== 'Batal' && r.tgl === todayStr()) add('kontrol', 'Kontrol', 'calendar');
+  if (r.status !== 'Batal' && r.tgl <= todayStr()) add('kontrol', 'Kontrol', 'calendar');
   if (['Terdaftar', 'Menunggu', 'Terkonfirmasi'].includes(r.status)) add('jadwal', 'Jadwal ulang', 'calendar');
   st.forEach(s => add('st:' + s, s === 'Batal' ? 'Batalkan' : s === 'Menunggu' && r.status === 'Batal' ? 'Aktifkan kembali' : s === 'Menunggu' ? 'Kembali ke menunggu' : s === 'Hadir' ? 'Check-in' : s === 'Terkonfirmasi' ? 'Konfirmasi' : s, s === 'Batal' ? 'ban' : 'check', s === 'Batal' ? 'dng' : (s === 'Terkonfirmasi' || s === 'Hadir' || s === 'Selesai') ? 'pri' : ''));
   if (isAdmin()) add('hapus', 'Hapus', 'trash', 'dng');
