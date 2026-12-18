@@ -282,3 +282,23 @@ Pada jam yang sama, pasien kini dikelompokkan per dokter, diurutkan abjad nama d
 Tombol **Kontrol** kini tersedia untuk pasien hari ini **dan hari-hari sebelumnya** (kecuali berstatus Batal), baik di baris daftar maupun di detail pasien (menu Data, Rekap, atau Beranda dengan tanggal lain). Pendaftaran pada tanggal mendatang tidak mendapat tombol ini.
 
 **Cara pasang:** hanya frontend. Unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.
+
+
+---
+
+## UPDATE — Gabung pasien ganda (menu Administrasi → Data Ganda)
+
+**Fungsi**
+- Halaman **Data Ganda** (khusus admin) mengelompokkan pasien yang diduga tercatat dobel: No RM sama (nol di depan diabaikan, jadi 00551234 = 551234), NIK sama, nama + HP sama, nama + tanggal lahir sama, dan kelompok lemah "Nama sama" (hanya nama, periksa dulu).
+- Pilih **pasien utama**, klik **Gabungkan ke utama** pada pasien yang dobel. Dialog menampilkan data keduanya. Isian yang kosong di utama otomatis terisi dari yang digabung. Jika keduanya terisi dan berbeda, Anda memilih mana yang dipakai.
+- Seluruh riwayat pendaftaran dipindahkan ke pasien utama (ID pasien, nama, No RM, NIK). Kunjungan mendatang memakai No HP terkini.
+- Bila NIK kedua pasien berbeda, ada kotak konfirmasi tambahan karena bisa jadi dua orang berbeda.
+- Pasien yang digabung **tidak dihapus**, hanya ditandai di kolom `Digabung_Ke` pada sheet Pasien dan disembunyikan dari pencarian dan daftar. Setiap penggabungan tercatat di Log_Aktivitas (aksi PASIEN_GABUNG), lengkap dengan daftar kode booking yang dipindahkan.
+- Penggabungan tidak bisa dibatalkan dari aplikasi. Jika terjadi salah gabung, data aslinya masih ada di sheet Pasien dan daftar booking di log.
+
+**Sebelum penggabungan pertama:** buat salinan Google Sheets (File → Buat salinan).
+
+**Cara pasang**
+1. Ganti isi `Kode.gs` dan `Pendaftaran.gs` di Apps Script dengan file terbaru. Dua kolom baru (`Digabung_Ke`, `Digabung_Pada`) di sheet Pasien dibuat otomatis.
+2. Deploy → Kelola deployment → Edit → Versi baru → Deploy.
+3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.

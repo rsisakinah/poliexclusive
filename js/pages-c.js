@@ -129,3 +129,41 @@ page('/jadwal', { title: 'Dokter', admin: true, async render(el, p, q, ctx) {
   el.addEventListener('click', e => { if (e.target.closest('#da,#da2')) return form(null); const b = e.target.closest('[data-ed]'); if (b) form(D.dokter.find(x => x.ID_Dokter === b.dataset.ed)); });
   load();
 } });
+
+
+// ---------- DATA GANDA: gabungkan pasien yang tercatat dobel ----------
+page('/ganda', { title: 'Data Ganda', admin: true, async render(el, p, q, ctx) {
+  const S = { kel: [], utama: {} };
+  el.innerHTML = '<div class="ph"><div><h1>Data Ganda</h1><div class="sub">Pasien yang diduga tercatat lebih dari sekali. Penggabungan tidak pernah otomatis: pilih pasien utama, lalu gabungkan.</div></div><div class="act"><button class="btn" id="gm">' + ic('refresh', 16) + ' Muat ulang</button></div></div><div id="gb">' + skel(4, 80) + '</div>';
+  const F = [['No_RM', 'rm', 'No. RM'], ['NIK', 'nik', 'NIK'], ['Tgl_Lahir', 'tglLahir', 'Tgl lahir'], ['Jenis_Kelamin', 'jk', 'JK'], ['Alamat', 'alamat', 'Alamat'], ['No_HP', 'hp', 'No. WhatsApp'], ['Email', 'email', 'Email']];
+  const muat = async () => {
+    const j = await api('pasien.kandidat', {}); if (!ctx.alive()) return; if (!j.success) return renderError(j.message);
+    S.kel = j.data.kelompok; render(j.data.total);
+  };
+  const render = total => {
+    if (!S.kel.length) { $('#gb').innerHTML = '<div class="card pad"><div class="empty">' + ic('checkc', 38) + '<p><b>Tidak ada data ganda yang terdeteksi.</b></p></div></div>'; return; }
+    $('#gb').innerHTML = '<div class="sm muted" style="margin-bottom:10px">' + total + ' kelompok ditemukan' + (total > S.kel.length ? ' (menampilkan ' + S.kel.length + ' pertama)' : '') + '. Kelompok bertanda <b>Nama sama</b> hanya mirip nama: periksa dulu sebelum menggabungkan.</div>' +
+      S.kel.map((k, i) => { if (!S.utama[i] || !k.pasien.some(x => x.id === S.utama[i])) S.utama[i] = k.pasien.slice().sort((a, b) => b.kunjungan - a.kunjungan)[0].id;
+        return '<div class="card" style="margin-bottom:14px"><div class="hd"><h3>' + esc(k.pasien[0].nama) + '</h3><span class="chip ' + (k.jenis === 'kuat' ? 'gold' : '') + '">' + esc(k.alasan.join(' · ')) + '</span></div><div class="tw"><table class="t stack"><thead><tr><th>Utama</th><th>Nama</th><th>No. RM</th><th>NIK</th><th>WhatsApp</th><th>Kunjungan</th><th></th></tr></thead><tbody>' +
+          k.pasien.map(x => '<tr><td data-l="Utama"><input type="radio" name="u' + i + '" data-u="' + i + '" value="' + esc(x.id) + '"' + (S.utama[i] === x.id ? ' checked' : '') + '></td><td data-l="Nama"><div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc(x.alamat || '') + '</div></td><td data-l="No. RM">' + esc(x.rm || '-') + '</td><td data-l="NIK">' + esc(x.nik || '-') + '</td><td data-l="WhatsApp">' + esc(x.hp || '-') + '</td><td data-l="Kunjungan">' + x.kunjungan + '</td><td class="nolbl right">' + (S.utama[i] === x.id ? '<span class="chip">Utama</span>' : '<button class="btn sm" data-g="' + i + '" data-id="' + esc(x.id) + '">Gabungkan ke utama</button>') + '</td></tr>').join('') + '</tbody></table></div></div>'; }).join('');
+  };
+  const dlg = (k, u, g) => {
+    const dl = F.map(f => { const a = u[f[1]] || '', b = g[f[1]] || ''; const konflik = a && b && a !== b;
+      return '<tr><td>' + f[2] + '</td><td>' + esc(a || '-') + '</td><td>' + esc(b || '-') + '</td><td>' + (konflik ? '<select class="in" data-p="' + f[0] + '"><option value="utama">Pakai utama</option><option value="ganda">Pakai yang digabung</option></select>' : (!a && b ? '<span class="muted">terisi dari yang digabung</span>' : '')) + '</td></tr>'; }).join('');
+    const nikBeda = u.nik && g.nik && u.nik !== g.nik;
+    modal({ title: 'Gabungkan pasien', size: 'lg', body: '<div class="col"><div class="sm">Pasien <b>' + esc(g.nama) + '</b> (' + g.kunjungan + ' kunjungan) digabung ke <b>' + esc(u.nama) + '</b> (' + u.kunjungan + ' kunjungan). Seluruh riwayat pendaftaran dipindahkan ke pasien utama. Data pasien yang digabung disembunyikan, tidak dihapus.</div><div class="tw"><table class="t"><thead><tr><th>Data</th><th>Utama</th><th>Digabung</th><th></th></tr></thead><tbody>' + dl + '</tbody></table></div>' +
+      (nikBeda ? '<label class="row" style="gap:8px;color:var(--bahaya,#b3261e)"><input type="checkbox" id="gp"> <b>NIK keduanya berbeda.</b> Saya yakin ini orang yang sama.</label>' : '') + '</div>',
+      buttons: [{ t: 'Batal', v: null }, { t: 'Gabungkan', c: 'pri', fn: async m => {
+        if (nikBeda && !$('#gp', m).checked) { toast('Centang konfirmasi NIK terlebih dahulu.', 'err'); return false; }
+        const pilih = {}; $$('[data-p]', m).forEach(s => { pilih[s.dataset.p] = s.value; });
+        const j = await tulis('pasien.gabung', { utama: u.id, ganda: g.id, pilih, paksa: nikBeda ? true : undefined }); if (!j) return false;
+        invalidateCache(); muat(); return true; } }] });
+  };
+  el.addEventListener('change', e => { const r = e.target.closest('[data-u]'); if (r) { S.utama[+r.dataset.u] = r.value; render(S.kel.length); } });
+  el.addEventListener('click', e => {
+    if (e.target.closest('#gm')) { $('#gb').innerHTML = skel(4, 80); muat(); return; }
+    const b = e.target.closest('[data-g]'); if (!b) return; const k = S.kel[+b.dataset.g];
+    const u = k.pasien.find(x => x.id === S.utama[+b.dataset.g]), g = k.pasien.find(x => x.id === b.dataset.id); if (u && g) dlg(k, u, g);
+  });
+  muat();
+} });
