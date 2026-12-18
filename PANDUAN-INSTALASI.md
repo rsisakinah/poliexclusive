@@ -302,3 +302,18 @@ Tombol **Kontrol** kini tersedia untuk pasien hari ini **dan hari-hari sebelumny
 1. Ganti isi `Kode.gs` dan `Pendaftaran.gs` di Apps Script dengan file terbaru. Dua kolom baru (`Digabung_Ke`, `Digabung_Pada`) di sheet Pasien dibuat otomatis.
 2. Deploy → Kelola deployment → Edit → Versi baru → Deploy.
 3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.
+
+
+---
+
+## UPDATE — Nomor RM seragam (8 digit)
+
+- Nomor RM yang berupa angka murni otomatis disimpan **8 digit** dengan nol di depan: 551234 menjadi **00551234**. Berlaku di pendaftaran, ubah data pasien, ubah pendaftaran, dan impor. Nomor bermuatan huruf (misalnya IMP-26-00001) atau lebih dari 8 digit dibiarkan.
+- Pengecekan duplikat memakai bentuk seragam: memasukkan 551234 saat 00551234 sudah ada akan ditolak ("No RM sudah dipakai ..."), dan pasien tidak dibuat dobel.
+- **Data lama:** buka **Administrasi → Data Ganda → Seragamkan nomor RM**. Aplikasi menampilkan jumlah yang akan berubah dan contohnya, lalu dijalankan setelah Anda menekan **Seragamkan**. Jika ada nomor yang menjadi kembar dengan pasien lain, itu muncul di halaman Data Ganda untuk digabung.
+- **Sebelum menjalankan:** buat salinan Google Sheets (File → Buat salinan).
+
+**Cara pasang**
+1. Ganti isi `Pendaftaran.gs` dan `Admin.gs` di Apps Script dengan file terbaru. `Kode.gs` dari rilis Gabung pasien harus sudah terpasang.
+2. Deploy → Kelola deployment → Edit → Versi baru → Deploy.
+3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.

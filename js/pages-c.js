@@ -134,7 +134,7 @@ page('/jadwal', { title: 'Dokter', admin: true, async render(el, p, q, ctx) {
 // ---------- DATA GANDA: gabungkan pasien yang tercatat dobel ----------
 page('/ganda', { title: 'Data Ganda', admin: true, async render(el, p, q, ctx) {
   const S = { kel: [], utama: {} };
-  el.innerHTML = '<div class="ph"><div><h1>Data Ganda</h1><div class="sub">Pasien yang diduga tercatat lebih dari sekali. Penggabungan tidak pernah otomatis: pilih pasien utama, lalu gabungkan.</div></div><div class="act"><button class="btn" id="gm">' + ic('refresh', 16) + ' Muat ulang</button></div></div><div id="gb">' + skel(4, 80) + '</div>';
+  el.innerHTML = '<div class="ph"><div><h1>Data Ganda</h1><div class="sub">Pasien yang diduga tercatat lebih dari sekali. Penggabungan tidak pernah otomatis: pilih pasien utama, lalu gabungkan.</div></div><div class="act"><button class="btn" id="gr">' + ic('edit', 16) + ' Seragamkan nomor RM</button><button class="btn" id="gm">' + ic('refresh', 16) + ' Muat ulang</button></div></div><div id="gb">' + skel(4, 80) + '</div>';
   const F = [['No_RM', 'rm', 'No. RM'], ['NIK', 'nik', 'NIK'], ['Tgl_Lahir', 'tglLahir', 'Tgl lahir'], ['Jenis_Kelamin', 'jk', 'JK'], ['Alamat', 'alamat', 'Alamat'], ['No_HP', 'hp', 'No. WhatsApp'], ['Email', 'email', 'Email']];
   const muat = async () => {
     const j = await api('pasien.kandidat', {}); if (!ctx.alive()) return; if (!j.success) return renderError(j.message);
@@ -159,8 +159,16 @@ page('/ganda', { title: 'Data Ganda', admin: true, async render(el, p, q, ctx) {
         const j = await tulis('pasien.gabung', { utama: u.id, ganda: g.id, pilih, paksa: nikBeda ? true : undefined }); if (!j) return false;
         invalidateCache(); muat(); return true; } }] });
   };
+  const seragamRm = async () => {
+    const j = await api('pasien.rapikanRm', {}, { write: true }); if (!j.success) return toast(j.message || 'Gagal memeriksa.', 'err'); const v = j.data;
+    if (!v.pasien && !v.pendaftaran) return toast('Semua nomor RM sudah seragam (8 digit).', 'ok');
+    modal({ title: 'Seragamkan nomor RM', body: '<div class="col"><div class="sm">Angka murni diisi nol di depan hingga 8 digit (contoh: 551234 menjadi 00551234). Nomor bermuatan huruf tidak diubah.</div><div><b>' + v.pasien + '</b> pasien dan <b>' + v.pendaftaran + '</b> pendaftaran akan diubah.' + (v.tabrakan ? ' <span style="color:#b3261e"><b>' + v.tabrakan + '</b> nomor akan kembar dengan pasien lain; setelah ini periksa di halaman ini lalu gabungkan.</span>' : '') + '</div>' +
+      (v.contoh.length ? '<div class="tw"><table class="t"><thead><tr><th>Pasien</th><th>Dari</th><th>Menjadi</th></tr></thead><tbody>' + v.contoh.map(c => '<tr><td>' + esc(c.nama) + '</td><td>' + esc(c.dari) + '</td><td>' + esc(c.ke) + '</td></tr>').join('') + '</tbody></table></div>' + (v.pasien > v.contoh.length ? '<div class="sm muted">…dan ' + (v.pasien - v.contoh.length) + ' lainnya.</div>' : '') : '') + '<div class="sm muted">Disarankan membuat salinan Google Sheets dulu.</div></div>',
+      buttons: [{ t: 'Batal', v: null }, { t: 'Seragamkan', c: 'pri', fn: async () => { const r = await tulis('pasien.rapikanRm', { jalankan: true }); if (!r) return false; invalidateCache(); muat(); return true; } }] });
+  };
   el.addEventListener('change', e => { const r = e.target.closest('[data-u]'); if (r) { S.utama[+r.dataset.u] = r.value; render(S.kel.length); } });
   el.addEventListener('click', e => {
+    if (e.target.closest('#gr')) return seragamRm();
     if (e.target.closest('#gm')) { $('#gb').innerHTML = skel(4, 80); muat(); return; }
     const b = e.target.closest('[data-g]'); if (!b) return; const k = S.kel[+b.dataset.g];
     const u = k.pasien.find(x => x.id === S.utama[+b.dataset.g]), g = k.pasien.find(x => x.id === b.dataset.id); if (u && g) dlg(k, u, g);
