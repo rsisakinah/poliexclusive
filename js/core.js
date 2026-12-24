@@ -173,7 +173,7 @@ window.addEventListener('hashchange', route);
 // ---------- shell (sidebar + topbar) ----------
 const NAV = [
   { g: 'Operasional', items: [
-    { p: '/', t: 'Beranda', i: 'home' }, { p: '/daftar', t: 'Pendaftaran Baru', i: 'plus' }, { p: '/rekap', t: 'Rekap Hari Ini', i: 'list' }, { p: '/konfirmasi', t: 'Konfirmasi Booking', i: 'checkc', cnt: 'menunggu', off: 1 },
+    { p: '/', t: 'Beranda', i: 'home' }, { p: '/daftar', t: 'Pendaftaran Baru', i: 'plus' }, { p: '/rekap', t: 'Rekap Hari Ini', i: 'list' }, { p: '/vaksin', t: 'Vaksin Internasional', i: 'file' }, { p: '/konfirmasi', t: 'Konfirmasi Booking', i: 'checkc', cnt: 'menunggu', off: 1 },
     { p: '/antrean', t: 'Check-in & Antrean', i: 'ticket', off: 1 }] },
   { g: 'Data', items: [{ p: '/data', t: 'Data Pasien', i: 'users' }, { p: '/laporan', t: 'Laporan & Grafik', i: 'chart' }] },
   { g: 'Administrasi', admin: true, items: [{ p: '/jadwal', t: 'Dokter', i: 'stetho' }, { p: '/ganda', t: 'Data Ganda', i: 'users' }, { p: '/wa', t: 'Notifikasi WhatsApp', i: 'wa', lama: 1 }, { p: '/crm', t: 'CRM Kontak', i: 'user', lama: 1 }, { p: '/pengaturan', t: 'Pengaturan', i: 'sliders' }] }

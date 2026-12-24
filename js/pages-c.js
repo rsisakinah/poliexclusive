@@ -144,7 +144,7 @@ page('/ganda', { title: 'Data Ganda', admin: true, async render(el, p, q, ctx) {
     if (!S.kel.length) { $('#gb').innerHTML = '<div class="card pad"><div class="empty">' + ic('checkc', 38) + '<p><b>Tidak ada data ganda yang terdeteksi.</b></p></div></div>'; return; }
     $('#gb').innerHTML = '<div class="sm muted" style="margin-bottom:10px">' + total + ' kelompok ditemukan' + (total > S.kel.length ? ' (menampilkan ' + S.kel.length + ' pertama)' : '') + '. Kelompok bertanda <b>Nama sama</b> hanya mirip nama: periksa dulu sebelum menggabungkan.</div>' +
       S.kel.map((k, i) => { if (!S.utama[i] || !k.pasien.some(x => x.id === S.utama[i])) S.utama[i] = k.pasien.slice().sort((a, b) => b.kunjungan - a.kunjungan)[0].id;
-        return '<div class="card" style="margin-bottom:14px"><div class="hd"><h3>' + esc(k.pasien[0].nama) + '</h3><span class="chip ' + (k.jenis === 'kuat' ? 'gold' : '') + '">' + esc(k.alasan.join(' · ')) + '</span></div><div class="tw"><table class="t stack"><thead><tr><th>Utama</th><th>Nama</th><th>No. RM</th><th>NIK</th><th>WhatsApp</th><th>Kunjungan</th><th></th></tr></thead><tbody>' +
+        return '<div class="card" style="margin-bottom:14px"><div class="hd"><h3>' + esc(k.pasien[0].nama) + '</h3><span class="chip ' + (k.jenis === 'kuat' ? 'gold' : '') + '">' + esc(k.alasan.join(' · ')) + '</span><button class="btn sm" data-bk="' + i + '">Bukan ganda</button></div><div class="tw"><table class="t stack"><thead><tr><th>Utama</th><th>Nama</th><th>No. RM</th><th>NIK</th><th>WhatsApp</th><th>Kunjungan</th><th></th></tr></thead><tbody>' +
           k.pasien.map(x => '<tr><td data-l="Utama"><input type="radio" name="u' + i + '" data-u="' + i + '" value="' + esc(x.id) + '"' + (S.utama[i] === x.id ? ' checked' : '') + '></td><td data-l="Nama"><div class="nm">' + esc(x.nama) + '</div><div class="sub">' + esc(x.alamat || '') + '</div></td><td data-l="No. RM">' + esc(x.rm || '-') + '</td><td data-l="NIK">' + esc(x.nik || '-') + '</td><td data-l="WhatsApp">' + esc(x.hp || '-') + '</td><td data-l="Kunjungan">' + x.kunjungan + '</td><td class="nolbl right">' + (S.utama[i] === x.id ? '<span class="chip">Utama</span>' : '<button class="btn sm" data-g="' + i + '" data-id="' + esc(x.id) + '">Gabungkan ke utama</button>') + '</td></tr>').join('') + '</tbody></table></div></div>'; }).join('');
   };
   const dlg = (k, u, g) => {
@@ -170,6 +170,8 @@ page('/ganda', { title: 'Data Ganda', admin: true, async render(el, p, q, ctx) {
   el.addEventListener('click', e => {
     if (e.target.closest('#gr')) return seragamRm();
     if (e.target.closest('#gm')) { $('#gb').innerHTML = skel(4, 80); muat(); return; }
+    const bk = e.target.closest('[data-bk]');
+    if (bk) { const k = S.kel[+bk.dataset.bk]; konfirmasi('Bukan data ganda?', 'Pasien-pasien ini ditandai sebagai orang yang berbeda dan tidak akan muncul lagi di daftar ini.', { ok: 'Ya, bukan ganda' }).then(async ok => { if (!ok) return; const j = await tulis('pasien.bukanGanda', { ids: k.pasien.map(x => x.id) }); if (j) muat(); }); return; }
     const b = e.target.closest('[data-g]'); if (!b) return; const k = S.kel[+b.dataset.g];
     const u = k.pasien.find(x => x.id === S.utama[+b.dataset.g]), g = k.pasien.find(x => x.id === b.dataset.id); if (u && g) dlg(k, u, g);
   });

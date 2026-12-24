@@ -317,3 +317,32 @@ Tombol **Kontrol** kini tersedia untuk pasien hari ini **dan hari-hari sebelumny
 1. Ganti isi `Pendaftaran.gs` dan `Admin.gs` di Apps Script dengan file terbaru. `Kode.gs` dari rilis Gabung pasien harus sudah terpasang.
 2. Deploy → Kelola deployment → Edit → Versi baru → Deploy.
 3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.
+
+
+---
+
+## UPDATE — Data Ganda: kurangi salah deteksi
+
+- Pasien yang **hanya mirip nama** tidak lagi dianggap kandidat ganda bila **No RM keduanya terisi dan berbeda**, atau **NIK keduanya terisi dan berbeda** (jelas dua orang berbeda).
+- Tombol **Bukan ganda** pada setiap kelompok: pasien dalam kelompok itu ditandai sebagai orang yang berbeda dan tidak muncul lagi. Tersimpan di AppConfig (kunci `BUKAN_GANDA`) dan tercatat di log.
+
+**Cara pasang:** ganti isi `Pendaftaran.gs` di Apps Script, deploy versi baru (Kelola deployment → Edit → Versi baru → Deploy), lalu unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**.
+
+
+---
+
+## UPDATE — Poli Vaksin Internasional
+
+**Menu baru: Operasional → Vaksin Internasional** (semua petugas; hapus data hanya admin).
+
+- **Data:** tabel per tanggal (bisa rentang tanggal dan pencarian nama/NIK/paspor/WA). Tombol **Tambah** membuka form dengan kolom persis seperti format Excel: tanggal pelayanan, nama, NIK, paspor, WA, email, NPWP, sudah pernah vaksin atau belum, nama vaksin dan no batch (dua vaksin). Pasien yang sudah ada di Poli Exclusive bisa dicari untuk mengisi nama, NIK, WA, dan email otomatis. Wajib: tanggal, nama, dan salah satu NIK atau paspor. Nomor pendaftaran dibuat otomatis (VX-yymmdd-nnn).
+- **Unduh Excel:** kolom dan urutannya sama dengan format Anda (NO, TGL PELAYANAN, NAMA, NO NIK, NO PASPOR, NO WA, EMAIL AKTIF, NPWP, SUDAH PERNAH VAKSIN ATAU BELUM, NAMA VAKSIN, NO BATCH, NAMA VAKSIN, NO BATCH).
+- **Laporan:** tab Laporan memuat jumlah pasien, total dosis, pertama kali atau sudah pernah vaksin, WNI atau WNA, grafik per hari, jumlah per nama vaksin, tren 6 bulan, dan rekap harian; filter bulan dan nama vaksin; unduh Excel dan PDF.
+- **WhatsApp:** saat disimpan, bukti pendaftaran dikirim otomatis lewat Fonnte bila nomor WA terisi, WhatsApp otomatis aktif di Pengaturan, dan tanggal pelayanan belum lewat. **Pengingat jam 06.00** dikirim pada hari pelayanan untuk pendaftaran yang dibuat sebelum hari itu (memakai pemicu `pengingatHarian` yang sama; tidak perlu `pasangTrigger` ulang). Tombol WA di baris data mengirim ulang bukti, misalnya setelah nomor dikoreksi.
+- **Kartu bukti pendaftaran:** halaman tautan (`#/vx/KODE`) berisi nama, tanggal, nomor, QR, dan catatan persiapan. NIK, paspor, dan NPWP tidak ditampilkan. Isi catatan diatur di Pengaturan → "Catatan di bukti Vaksin Internasional". Kartu diberi label bukan sertifikat vaksin (ICV).
+- Isi pesan WA dapat diubah di menu Notifikasi WhatsApp (aktifkan "Fitur lama" di Pengaturan bila menunya belum tampil); bawaannya sudah siap pakai.
+
+**Cara pasang**
+1. Ganti isi `Kode.gs`, `Pendaftaran.gs`, `Notifikasi.gs`, dan `Admin.gs` di Apps Script dengan file terbaru. Sheet baru `VaksinIntl` dibuat otomatis saat data pertama disimpan.
+2. Deploy → Kelola deployment → Edit → Versi baru → Deploy.
+3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**. Ada berkas baru `js/vaksin.js` dan `index.html` yang berubah.
