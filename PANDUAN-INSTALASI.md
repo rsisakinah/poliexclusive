@@ -343,6 +343,29 @@ Tombol **Kontrol** kini tersedia untuk pasien hari ini **dan hari-hari sebelumny
 - Isi pesan WA dapat diubah di menu Notifikasi WhatsApp (aktifkan "Fitur lama" di Pengaturan bila menunya belum tampil); bawaannya sudah siap pakai.
 
 **Cara pasang**
-1. Ganti isi `Kode.gs`, `Pendaftaran.gs`, `Notifikasi.gs`, dan `Admin.gs` di Apps Script dengan file terbaru. Sheet baru `VaksinIntl` dibuat otomatis saat data pertama disimpan.
+1. Ganti isi `Kode.gs`, `Pendaftaran.gs`, `Notifikasi.gs`, dan `Admin.gs` di Apps Script dengan file terbaru. Sheet baru `VaksinIntl` dibuat otomatis oleh versi ini. Jika muncul pesan "Sheet VaksinIntl tidak ditemukan", jalankan `migrasiSkema()` sekali dari editor Apps Script.
 2. Deploy → Kelola deployment → Edit → Versi baru → Deploy.
 3. Frontend: unggah isi ZIP ke repo GitHub **tanpa menimpa `js/config.js`**. Ada berkas baru `js/vaksin.js` dan `index.html` yang berubah.
+
+---
+
+## UPDATE — Laporan Vaksin Internasional digabung ke Laporan & Grafik
+
+- Menu **Laporan & Grafik** kini punya tombol pilihan di atas: **Poli Exclusive | Vaksin Internasional**. Angka kedua poli tidak dijumlahkan. Filter periode, tombol Excel dan PDF mengikuti poli yang sedang dipilih.
+- Tab "Laporan" di halaman Vaksin Internasional dihapus (halaman itu kini khusus data); ada tombol pintasan ke Laporan & Grafik.
+- **Tautan atasan (rahasia)** kini menampilkan kedua poli dengan tombol pilihan yang sama. Kode tautan tidak berubah; yang sudah dibagikan tetap berlaku. Untuk Vaksin, atasan hanya melihat angka agregat (tanpa nama/NIK/paspor).
+- Perbaikan kecil: di halaman tautan atasan, filter **Tahun** sebelumnya bentrok id dengan tab; sudah dibetulkan.
+
+**Cara pasang:** unggah frontend (jangan timpa `js/config.js`); backend: ganti `Pendaftaran.gs` di Apps Script → Deploy → Kelola deployment → Edit → Versi baru → Deploy.
+
+---
+
+## UPDATE — Paket Vaksin Internasional (sesuai poster)
+
+- Formulir vaksin punya pilihan **Paket**: Meningitis; Polio; Influenza; Meningitis & Polio; Meningitis & Influenza; Meningitis, Polio & Influenza.
+- Memilih paket mengisi otomatis **Nama vaksin 1–3**: Menivax (Meningitis), IPV Polio (Polio), Influenza. Nama masih bisa diubah petugas. **No Batch** diisi per vaksin.
+- Excel kini punya 3 pasang NAMA VAKSIN + NO BATCH. Laporan menghitung dosis per nama vaksin dan jumlah per paket.
+- Ganti merek (mis. Influenza): **Pengaturan → "Nama vaksin per paket"**, tanpa pasang ulang.
+- Kolom baru (Vaksin3, Batch3, Paket) ditambahkan otomatis ke sheet VaksinIntl. Data lama tidak berubah. Harga paket tidak dimasukkan.
+
+**Cara pasang:** unggah frontend (jangan timpa `js/config.js`); ganti `Kode.gs`, `Admin.gs`, `Pendaftaran.gs` di Apps Script → Deploy → Kelola deployment → Edit → Versi baru → Deploy.
