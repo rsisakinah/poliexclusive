@@ -369,3 +369,24 @@ Tombol **Kontrol** kini tersedia untuk pasien hari ini **dan hari-hari sebelumny
 - Kolom baru (Vaksin3, Batch3, Paket) ditambahkan otomatis ke sheet VaksinIntl. Data lama tidak berubah. Harga paket tidak dimasukkan.
 
 **Cara pasang:** unggah frontend (jangan timpa `js/config.js`); ganti `Kode.gs`, `Admin.gs`, `Pendaftaran.gs` di Apps Script → Deploy → Kelola deployment → Edit → Versi baru → Deploy.
+
+---
+
+## UPDATE — Jam pelayanan, kolom vaksin sesuai paket, batch diisi belakangan
+
+- **Jam pelayanan** (diketik bebas, mis. `09.30`; `9:30` dan `09.30 WIB` dirapikan jadi `09.30`). Tampil di tabel, Excel (kolom **JAM** setelah TGL PELAYANAN), kartu bukti, dan pesan WhatsApp ("…Kamis, 24 Desember 2026 pukul 09.30 WIB"). Kosong = pesan tanpa kata "pukul". Data diurutkan menurut jam.
+- **Template WA:** variabel baru `{pukul}` (berisi " pukul 09.30 WIB", atau kosong) dan `{jam}` (berisi "09.30 WIB"). Template bawaan sudah memakai `{pukul}`. Bila Anda pernah mengubah template Vaksin di *Notifikasi WhatsApp*, tambahkan `{pukul}` sesudah `{tanggal}` secara manual.
+- **Kolom nama vaksin** mengikuti paket: belum pilih paket = tidak tampil; paket 1 vaksin = 1 kolom; 2 = 2 kolom; 3 = 3 kolom.
+- **No Batch** tidak ada di formulir pendaftaran; muncul saat data dibuka untuk diubah (isi setelah pasien divaksin). Di tabel, vaksin tanpa batch diberi tulisan "batch belum diisi", dan judul halaman menampilkan jumlahnya.
+
+**Cara pasang:** unggah frontend (jangan timpa `js/config.js`); ganti `Kode.gs`, `Notifikasi.gs`, `Pendaftaran.gs` di Apps Script → Deploy → Kelola deployment → Edit → Versi baru → Deploy. Kolom `Jam` ditambahkan otomatis ke sheet VaksinIntl.
+
+---
+
+## UPDATE — Tautan atasan: pilihan poli di atas, tab di bawahnya
+
+- Urutan baru: **Poli Exclusive | Vaksin Internasional** (paling atas) → tab **Laporan & Grafik | Data Pendaftaran** → isi halaman. Berlaku untuk kedua poli.
+- **Data Pendaftaran Vaksin** (hanya tampil, dengan cari, rentang tanggal, Excel, PDF) menampilkan: tanggal, jam, nama, nomor pendaftaran, paket, nama vaksin dan batch. NIK, paspor, NPWP, no WA, email, dan kode bukti **tidak** dikirim ke tautan atasan. Pencarian dengan angka panjang (NIK/WA) diabaikan.
+- Kode tautan tidak berubah; tautan yang sudah dibagikan tetap berlaku.
+
+**Cara pasang:** unggah frontend (jangan timpa `js/config.js`); ganti `Pendaftaran.gs` di Apps Script → Deploy → Kelola deployment → Edit → Versi baru → Deploy.

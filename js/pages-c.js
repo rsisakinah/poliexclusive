@@ -12,10 +12,9 @@ page('/lap/:kode', { pub: true, title: 'Laporan & Grafik', async render(el, p) {
   const dokter = (j.data.dokter || []).map(d => ({ ID_Dokter: d.id, Nama_Dokter: d.nama }));
   if (!App.boot) App.boot = { config: { nama: j.data.institusi || CFG.NAMA, alamat: '', telp: '' }, dokter: dokter, referensi: {} };
   if (!App.user) App.user = { nama: 'Pimpinan (tautan laporan)', peran: 'PUBLIK' };
-  el.innerHTML = '<div id="lapw" style="max-width:1100px;margin:0 auto;padding:16px"><div class="tabs" id="lpt"><button data-t="lap" class="on">Laporan &amp; Grafik</button><button data-t="dat">Data Pendaftaran</button></div><div id="lt1"></div><div id="lt2" style="display:none"></div></div>';
-  const P = { kode: p.kode, dokter: dokter, jenis: j.data.jenis || [], nama: j.data.institusi }; let dataSiap = false;
-  $('#lpt').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; $$('#lpt button').forEach(x => x.classList.toggle('on', x === b)); $('#lt1').style.display = b.dataset.t === 'lap' ? '' : 'none'; $('#lt2').style.display = b.dataset.t === 'dat' ? '' : 'none'; if (b.dataset.t === 'dat' && !dataSiap) { dataSiap = true; dataPublikView($('#lt2'), P); } };
-  return laporanGabung($('#lt1'), { alive: () => true }, P);
+  el.innerHTML = '<div id="lapw" style="max-width:1100px;margin:0 auto;padding:16px"></div>';
+  const P = { kode: p.kode, dokter: dokter, jenis: j.data.jenis || [], nama: j.data.institusi };
+  return laporanPublikGabung($('#lapw'), { alive: () => true }, P);
 } });
 
 // Data pendaftaran hanya-baca untuk atasan (tanpa HP/NIK/alamat; baris tidak dapat dibuka)

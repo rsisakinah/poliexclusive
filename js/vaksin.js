@@ -3,9 +3,10 @@
 // ============================================================================
 const VAKSIN_UMUM = ['Meningitis', 'Yellow Fever', 'Polio', 'Typhoid', 'Hepatitis A', 'Hepatitis B', 'Influenza', 'Rabies', 'MMR', 'COVID-19'];
 const fmtTgl = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
-const VX_KOLOM = [['NO', 6, 'num'], ['TGL PELAYANAN', 15], ['NAMA', 30], ['NO NIK', 20], ['NO PASPOR', 15], ['NO WA', 16], ['EMAIL AKTIF', 28], ['NPWP', 22],
+const VX_KOLOM = [['NO', 6, 'num'], ['TGL PELAYANAN', 15], ['JAM', 10], ['NAMA', 30], ['NO NIK', 20], ['NO PASPOR', 15], ['NO WA', 16], ['EMAIL AKTIF', 28], ['NPWP', 22],
   ['SUDAH PERNAH VAKSIN ATAU BELUM', 18], ['NAMA VAKSIN', 18], ['NO BATCH', 14], ['NAMA VAKSIN', 18], ['NO BATCH', 14], ['NAMA VAKSIN', 18], ['NO BATCH', 14]];
-function vxBaris(r, i) { return [i + 1, fmtTgl(r.tgl), r.nama, r.nik, r.paspor, r.wa, r.email, r.npwp, r.pernah, r.v1, r.b1, r.v2, r.b2, r.v3, r.b3]; }
+function vxBaris(r, i) { return [i + 1, fmtTgl(r.tgl), r.jam || '', r.nama, r.nik, r.paspor, r.wa, r.email, r.npwp, r.pernah, r.v1, r.b1, r.v2, r.b2, r.v3, r.b3]; }
+const vxVaksin = r => '<div style="text-align:right">' + ([[r.v1, r.b1], [r.v2, r.b2], [r.v3, r.b3]].filter(x => x[0]).map(x => esc(x[0]) + (x[1] ? '<div class="sub">Batch ' + esc(x[1]) + '</div>' : '<div class="sub" style="color:var(--warn,#b45309)">batch belum diisi</div>')).join('<div style="height:4px"></div>') || '-') + '</div>';
 function vxExcel(rows, nama) {
   unduh(nama + '.xlsx', Xlsx.build([{ name: 'Data Vaksin', title: 'DATA PASIEN & ICV VAKSIN', cols: VX_KOLOM.map(k => ({ h: k[0], w: k[1], type: k[2] })), rows: rows.map(vxBaris) }]));
 }
@@ -53,6 +54,48 @@ function vaksinLaporanView(el, ctx, P) {
   return muatLap();
 }
 
+// Data pendaftaran vaksin hanya-baca untuk atasan (tanpa NIK/paspor/NPWP/WA/email)
+function vaksinDataPublikView(el, ctx, P) {
+  const S = { dari: todayStr(), sampai: todayStr(), cari: '', rows: [] };
+  const rentang = () => S.dari === S.sampai ? tglIndo(S.dari) : tglIndo(S.dari) + ' s.d. ' + tglIndo(S.sampai);
+  const nm = r => [[r.v1, r.b1], [r.v2, r.b2], [r.v3, r.b3]].filter(x => x[0]);
+  const draw = () => {
+    const tb = S.rows.reduce((n, r) => n + nm(r).filter(x => !x[1]).length, 0);
+    el.innerHTML = '<div class="ph"><div><h1>Data Pendaftaran Vaksin</h1><div class="sub">Hanya tampil. ' + esc(rentang()) + ' · ' + S.rows.length + ' pasien' + (tb ? ' · ' + tb + ' batch belum diisi' : '') + '</div></div><div class="act"><button class="btn" id="vpx">' + ic('download', 16) + ' Excel</button><button class="btn" id="vpp">' + ic('file', 16) + ' PDF</button></div></div>' +
+      '<div class="card pad" style="margin-bottom:14px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="f"><label for="vp1">Dari</label><input class="in" type="date" id="vp1" value="' + S.dari + '"></div><div class="f"><label for="vp2">Sampai</label><input class="in" type="date" id="vp2" value="' + S.sampai + '"></div><div class="f" style="flex:1;min-width:160px"><label for="vpq">Cari</label><input class="in" id="vpq" placeholder="Nama atau nomor pendaftaran" value="' + esc(S.cari) + '"></div></div></div>' +
+      '<div class="card">' + (S.rows.length ? '<div class="tw"><table class="t stack"><thead><tr><th>No</th><th>Tanggal</th><th>Jam</th><th>Nama</th><th>Paket</th><th>Vaksin</th></tr></thead><tbody>' + S.rows.map(r => '<tr><td data-l="No">' + r.no + '</td><td data-l="Tanggal">' + fmtTgl(r.tgl) + '</td><td data-l="Jam">' + esc(r.jam || '-') + '</td><td data-l="Nama"><div class="nm">' + esc(r.nama) + '</div><div class="sub">' + esc(r.nomor) + '</div></td><td data-l="Paket">' + esc(r.paket || '-') + '</td><td data-l="Vaksin">' + vxVaksin(r) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty"><p><b>Belum ada data pada rentang ini.</b></p></div>') + '</div>';
+  };
+  const muat = async () => { el.innerHTML = skel(5, 22); const j = await api('vaksin.daftarPublik', { kode: P.kode, dari: S.dari, sampai: S.sampai, cari: S.cari }); if (!ctx.alive()) return;
+    if (!j.success) { el.innerHTML = '<div class="card pad">' + esc(j.message || 'Gagal memuat data.') + '</div>'; return; } S.rows = j.data.rows; draw(); };
+  el.onchange = e => { if (e.target.id === 'vp1' || e.target.id === 'vp2') { S[e.target.id === 'vp1' ? 'dari' : 'sampai'] = e.target.value; if (S.dari > S.sampai) { if (e.target.id === 'vp1') S.sampai = S.dari; else S.dari = S.sampai; } muat(); } };
+  el.oninput = debounce(e => { if (e.target.id === 'vpq') { S.cari = e.target.value; muat().then(() => { const f = $('#vpq'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }); } }, 300);
+  el.onclick = e => {
+    const bx = e.target.closest('#vpx'), bp = e.target.closest('#vpp'); if (!bx && !bp) return; if (!S.rows.length) return toast('Tidak ada data untuk diunduh.', 'err');
+    const nama = 'Data_Vaksin_' + S.dari + (S.sampai !== S.dari ? '_sd_' + S.sampai : '');
+    const baris = S.rows.map((r, i) => [i + 1, fmtTgl(r.tgl), r.jam || '', r.nama, r.nomor, r.paket || '', r.v1 || '', r.b1 || '', r.v2 || '', r.b2 || '', r.v3 || '', r.b3 || '']);
+    if (bx) return unduh(nama + '.xlsx', Xlsx.build([{ name: 'Data Vaksin', title: 'Data Pendaftaran Vaksin Internasional — ' + rentang(), subtitle: S.rows.length + ' pasien · diunduh ' + tglIndo(todayStr()), cols: [['No', 6, 'num'], ['Tanggal', 13], ['Jam', 8], ['Nama', 28], ['Nomor', 16], ['Paket', 30], ['Vaksin 1', 16], ['Batch 1', 14], ['Vaksin 2', 16], ['Batch 2', 14], ['Vaksin 3', 16], ['Batch 3', 14]].map(k => ({ h: k[0], w: k[1], type: k[2] })), rows: baris }]));
+    const doc = new Pdf.Doc({ orientation: 'l', margin: 34 }); kopPdf(doc, 'Data Pendaftaran Vaksin Internasional', rentang() + ' · ' + S.rows.length + ' pasien');
+    doc.table([{ h: 'No', w: 1 }, { h: 'Tanggal', w: 2 }, { h: 'Jam', w: 1.2 }, { h: 'Nama', w: 4 }, { h: 'Paket', w: 4 }, { h: 'Vaksin (batch)', w: 5 }], S.rows.map((r, i) => [i + 1, fmtTgl(r.tgl), r.jam || '', r.nama, r.paket || '', nm(r).map(x => x[0] + (x[1] ? ' (' + x[1] + ')' : ' (batch kosong)')).join(', ')]), { size: 8 });
+    unduh(nama + '.pdf', doc.blob());
+  };
+  return muat();
+}
+
+// Tautan atasan: pilihan poli di paling atas, di bawahnya tab Laporan & Grafik | Data Pendaftaran (berlaku untuk kedua poli)
+function laporanPublikGabung(el, ctx, P) {
+  let poli = 'pe', tab = 'lap', tok = 0;
+  try { poli = SS.get('lap_poli') === 'vx' ? 'vx' : 'pe'; } catch (e) {}
+  el.innerHTML = '<div class="seg" id="lpoli" style="margin-bottom:12px"><button data-p="pe">Poli Exclusive</button><button data-p="vx">Vaksin Internasional</button></div><div class="tabs" id="lpt"><button data-t="lap">Laporan &amp; Grafik</button><button data-t="dat">Data Pendaftaran</button></div><div id="lpb"></div>';
+  const tampil = () => { const my = ++tok, c2 = { alive: () => my === tok && ctx.alive() };
+    $$('#lpoli button').forEach(b => b.classList.toggle('on', b.dataset.p === poli)); $$('#lpt button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    const box = $('#lpb'); box.onchange = box.onclick = box.oninput = null;
+    if (tab === 'lap') return poli === 'vx' ? vaksinLaporanView(box, c2, P) : laporanView(box, c2, P);
+    return poli === 'vx' ? vaksinDataPublikView(box, c2, P) : dataPublikView(box, P); };
+  $('#lpoli').onclick = e => { const b = e.target.closest('[data-p]'); if (!b || b.dataset.p === poli) return; poli = b.dataset.p; try { SS.set('lap_poli', poli); } catch (x) {} tampil(); };
+  $('#lpt').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || b.dataset.t === tab) return; tab = b.dataset.t; tampil(); };
+  return tampil();
+}
+
 // Penukar poli: Poli Exclusive | Vaksin Internasional (angka tidak dijumlahkan)
 function laporanGabung(el, ctx, P) {
   P = P || {};
@@ -77,12 +120,12 @@ page('/vaksin', { title: 'Vaksin Internasional', async render(el, p, q, ctx) {
     await swr('vx:' + JSON.stringify(d), 'vaksin.list', d, x => { if (!ctx.alive() || S.tab !== 'data') return; S.rows = x.rows; S.paket = x.paket || S.paket; x.rows.forEach(r => [r.v1, r.v2, r.v3].forEach(v => { if (v && S.saran.indexOf(v) < 0) S.saran.push(v); })); tabel(); }, { guard: ctx.alive });
   };
   const tabel = () => {
-    const rg = S.dari === S.sampai ? tglHari(S.dari) : tglIndo(S.dari, true) + ' – ' + tglIndo(S.sampai, true); $('#vs').textContent = rg + ' · ' + S.rows.length + ' pasien';
+    const rg = S.dari === S.sampai ? tglHari(S.dari) : tglIndo(S.dari, true) + ' – ' + tglIndo(S.sampai, true); const tb = S.rows.reduce((n, r) => n + [[r.v1, r.b1], [r.v2, r.b2], [r.v3, r.b3]].filter(x => x[0] && !x[1]).length, 0); $('#vs').textContent = rg + ' · ' + S.rows.length + ' pasien' + (tb ? ' · ' + tb + ' batch belum diisi' : '');
     const t = $('#vtb'); if (!t) return;
     t.innerHTML = !S.rows.length ? '<div class="empty">' + ic('list', 36) + '<p><b>Belum ada data pada rentang ini.</b></p><button class="btn pri" id="vadd2">' + ic('plus', 16) + ' Tambah data</button></div>' :
-      '<div class="tw"><table class="t stack"><thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>NIK / Paspor</th><th>WhatsApp</th><th>Vaksin 1</th><th>Vaksin 2</th><th></th></tr></thead><tbody>' +
-      S.rows.map(r => '<tr data-r="' + esc(r.id) + '" style="cursor:pointer"><td data-l="No">' + r.no + '</td><td data-l="Tanggal">' + fmtTgl(r.tgl) + '</td><td data-l="Nama"><div class="nm">' + esc(r.nama) + '</div><div class="sub">' + esc(r.nomor) + ' ' + badge(r) + '</div></td><td data-l="NIK / Paspor">' + esc(r.nik || r.paspor) + '</td><td data-l="WhatsApp">' + esc(r.wa || '-') + '</td>' +
-        '<td data-l="Vaksin 1">' + (r.v1 ? esc(r.v1) + '<div class="sub">' + esc(r.b1 || '') + '</div>' : '-') + '</td><td data-l="Vaksin 2">' + (r.v2 ? esc(r.v2) + '<div class="sub">' + esc(r.b2 || '') + '</div>' : '-') + '</td>' +
+      '<div class="tw"><table class="t stack"><thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>NIK / Paspor</th><th>WhatsApp</th><th>Vaksin</th><th></th></tr></thead><tbody>' +
+      S.rows.map(r => '<tr data-r="' + esc(r.id) + '" style="cursor:pointer"><td data-l="No">' + r.no + '</td><td data-l="Tanggal">' + fmtTgl(r.tgl) + (r.jam ? '<div class="sub">' + esc(r.jam) + '</div>' : '') + '</td><td data-l="Nama"><div class="nm">' + esc(r.nama) + '</div><div class="sub">' + esc(r.nomor) + ' ' + badge(r) + '</div></td><td data-l="NIK / Paspor">' + esc(r.nik || r.paspor) + '</td><td data-l="WhatsApp">' + esc(r.wa || '-') + '</td>' +
+        '<td data-l="Vaksin">' + vxVaksin(r) + '</td>' +
         '<td class="nolbl right" style="white-space:nowrap"><button class="btn sm ghost" data-wa="' + esc(r.id) + '" title="Kirim ulang bukti via WhatsApp" aria-label="Kirim ulang bukti">' + ic('wa', 15) + '</button> <button class="btn sm ghost" data-ed="' + esc(r.id) + '" aria-label="Ubah">' + ic('edit', 15) + '</button>' + (isAdmin() ? ' <button class="btn sm ghost" data-del="' + esc(r.id) + '" aria-label="Hapus">' + ic('trash', 15) + '</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
   };
   const renderData = () => {
@@ -93,24 +136,23 @@ page('/vaksin', { title: 'Vaksin Internasional', async render(el, p, q, ctx) {
 
   // ---------- FORM ----------
   const form = (r) => {
-    const v = r || { tgl: todayStr(), nama: '', nik: '', paspor: '', wa: '', email: '', npwp: '', pernah: '', v1: '', b1: '', v2: '', b2: '', v3: '', b3: '', paket: '' }, baru = !r, reqId = uid();
+    const v = r || { tgl: todayStr(), nama: '', nik: '', paspor: '', wa: '', email: '', npwp: '', pernah: '', v1: '', b1: '', v2: '', b2: '', v3: '', b3: '', paket: '', jam: '' }, baru = !r, reqId = uid();
     const inp = (id, label, val, extra, cls) => '<div class="f ' + (cls || '') + '"><label for="' + id + '">' + label + '</label><input class="in" id="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '></div>';
     modal({ title: baru ? 'Tambah data vaksin' : 'Ubah data vaksin', size: 'lg', body: '<div class="col">' +
       (baru ? '<div class="f"><label for="vc">Cari pasien yang sudah terdaftar (opsional)</label><input class="in" id="vc" placeholder="Ketik nama, NIK, atau No RM…" autocomplete="off"><div id="vcl"></div></div>' : '') +
-      '<div class="fg">' + inp('f-tgl', 'Tgl pelayanan <i>*</i>', v.tgl, 'type="date"') + inp('f-nama', 'Nama <i>*</i>', v.nama, 'autocomplete="off"', 'two') +
+      '<div class="fg">' + inp('f-tgl', 'Tgl pelayanan <i>*</i>', v.tgl, 'type="date"') + inp('f-jam', 'Jam pelayanan', v.jam, 'placeholder="mis. 09.00" maxlength="20" autocomplete="off"') + inp('f-nama', 'Nama <i>*</i>', v.nama, 'autocomplete="off"', 'two') +
       inp('f-nik', 'No NIK', v.nik, 'inputmode="numeric" maxlength="16"') + inp('f-pasp', 'No Paspor', v.paspor, 'maxlength="12" style="text-transform:uppercase"') + inp('f-wa', 'No WA', v.wa, 'inputmode="tel"') +
       inp('f-email', 'Email aktif', v.email, 'type="email"', 'two') + inp('f-npwp', 'NPWP', v.npwp, 'inputmode="numeric"') +
       '<div class="f"><label for="f-pernah">Sudah pernah vaksin?</label><select class="in" id="f-pernah"><option value="">-</option><option' + (v.pernah === 'Sudah' ? ' selected' : '') + '>Sudah</option><option' + (v.pernah === 'Belum' ? ' selected' : '') + '>Belum</option></select></div>' +
-      (S.paket.length ? '<div class="f two"><label for="f-paket">Paket vaksin</label><select class="in" id="f-paket"><option value="">— Pilih paket (nama vaksin terisi otomatis) —</option>' + S.paket.map(x => '<option' + (x.nama === v.paket ? ' selected' : '') + '>' + esc(x.nama) + '</option>').join('') + '</select></div><div></div>' : '') +
-      inp('f-v1', 'Nama vaksin 1', v.v1, 'list="vx-dl" autocomplete="off"') + inp('f-b1', 'No batch 1', v.b1) + '<div></div>' + inp('f-v2', 'Nama vaksin 2', v.v2, 'list="vx-dl" autocomplete="off"') + inp('f-b2', 'No batch 2', v.b2) + '<div></div>' + inp('f-v3', 'Nama vaksin 3', v.v3, 'list="vx-dl" autocomplete="off"') + inp('f-b3', 'No batch 3', v.b3) + '</div>' +
+      (S.paket.length ? '<div class="f two"><label for="f-paket">Paket vaksin</label><select class="in" id="f-paket"><option value="">— Pilih paket —</option>' + S.paket.map(x => '<option' + (x.nama === v.paket ? ' selected' : '') + '>' + esc(x.nama) + '</option>').join('') + '</select></div><div></div>' : '') + '</div><div class="fg" id="vx-rows"></div>' +
       '<datalist id="vx-dl">' + S.saran.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
       '<label class="row" style="gap:8px"><input type="checkbox" id="f-kirim"' + (baru ? ' checked' : '') + '> <span>' + (baru ? 'Kirim bukti pendaftaran ke WhatsApp pasien' : 'Kirim ulang bukti ke WhatsApp setelah disimpan') + '</span></label>' +
       '<div class="sm muted">* Isi salah satu: NIK atau No paspor.</div></div>',
       buttons: [{ t: 'Batal', v: null }, { t: baru ? 'Simpan' : 'Simpan perubahan', c: 'pri', fn: async m => {
-        clearErr(m); const g = id => $('#' + id, m).value.trim();
+        clearErr(m); const g = id => $('#' + id, m).value.trim(), gv = id => { const e = $('#' + id, m); return e ? e.value.trim() : ''; };
         const d = { id: r ? r.id : undefined, tanggal: g('f-tgl'), nama: g('f-nama'), nik: g('f-nik'), paspor: g('f-pasp'), wa: g('f-wa'), email: g('f-email'), npwp: g('f-npwp'), pernah: g('f-pernah'),
-          vaksin1: g('f-v1'), batch1: g('f-b1'), vaksin2: g('f-v2'), batch2: g('f-b2'), vaksin3: g('f-v3'), batch3: g('f-b3'), paket: ($('#f-paket', m) || { value: '' }).value, kirimWa: $('#f-kirim', m).checked };
-        const peta = { tanggal: 'f-tgl', nama: 'f-nama', nik: 'f-nik', paspor: 'f-pasp', wa: 'f-wa', email: 'f-email', npwp: 'f-npwp', vaksin1: 'f-v1', vaksin2: 'f-v2', vaksin3: 'f-v3' };
+          jam: g('f-jam'), vaksin1: gv('f-v1'), batch1: gv('f-b1'), vaksin2: gv('f-v2'), batch2: gv('f-b2'), vaksin3: gv('f-v3'), batch3: gv('f-b3'), paket: ($('#f-paket', m) || { value: '' }).value, kirimWa: $('#f-kirim', m).checked };
+        const peta = { tanggal: 'f-tgl', nama: 'f-nama', nik: 'f-nik', paspor: 'f-pasp', wa: 'f-wa', email: 'f-email', npwp: 'f-npwp', jam: 'f-jam', vaksin1: 'f-v1', vaksin2: 'f-v2', vaksin3: 'f-v3' };
         let j = await api('vaksin.save', d, { write: true, reqId });
         if (j.success && j.data && j.data.perluKonfirmasi) {
           if (!await konfirmasi('Sudah terdaftar pada tanggal ini', esc(j.data.nama) + ' (' + esc(j.data.nomor) + ') sudah tercatat pada tanggal tersebut. Tetap simpan?', { ok: 'Tetap simpan' })) return false;
@@ -121,7 +163,16 @@ page('/vaksin', { title: 'Vaksin Internasional', async render(el, p, q, ctx) {
         toast((baru ? 'Data vaksin tersimpan.' : 'Perubahan disimpan.') + info, 'ok'); invalidateCache();
         if (d.tanggal < S.dari || d.tanggal > S.sampai) { S.dari = S.sampai = d.tanggal; }
         S.tab === 'data' && renderData(); return true; } }] });
-    setTimeout(() => { const sel = $('#f-paket'); if (!sel) return; sel.onchange = () => { const p = S.paket.find(x => x.nama === sel.value); ['1', '2', '3'].forEach((n, i) => { $('#f-v' + n).value = p ? (p.isi[i] || '') : $('#f-v' + n).value; if (p && !p.isi[i]) $('#f-b' + n).value = ''; }); }; }, 0);
+    // Baris vaksin mengikuti paket: belum pilih paket = tersembunyi; batch hanya muncul saat data diubah (diisi setelah vaksin)
+    setTimeout(() => {
+      const box = $('#vx-rows'); if (!box) return; const sel = $('#f-paket');
+      const cur = { v: [v.v1 || '', v.v2 || '', v.v3 || ''], b: [v.b1 || '', v.b2 || '', v.b3 || ''] };
+      const gambar = () => { let n = 0; const p = sel && S.paket.find(x => x.nama === sel.value);
+        if (p) n = p.isi.length; else for (let i = 0; i < 3; i++) if (cur.v[i] || cur.b[i]) n = i + 1;
+        box.innerHTML = [0, 1, 2].slice(0, n).map(i => inp('f-v' + (i + 1), 'Nama vaksin' + (n > 1 ? ' ' + (i + 1) : ''), cur.v[i], 'list="vx-dl" autocomplete="off"') + (baru ? '' : inp('f-b' + (i + 1), 'No batch' + (n > 1 ? ' ' + (i + 1) : '') + ' (isi setelah vaksin)', cur.b[i]))).join(''); };
+      box.addEventListener('input', e => { const m = /^f-([vb])(\d)$/.exec(e.target.id || ''); if (m) cur[m[1]][+m[2] - 1] = e.target.value; });
+      if (sel) sel.onchange = () => { const p = S.paket.find(x => x.nama === sel.value); if (p) { for (let i = 0; i < 3; i++) { cur.v[i] = p.isi[i] || ''; if (!p.isi[i]) cur.b[i] = ''; } } else { cur.v = ['', '', '']; cur.b = ['', '', '']; } gambar(); };
+      gambar(); }, 0);
     if (baru) setTimeout(() => {
       const inp = $('#vc'); if (!inp) return; let items = [];
       const tampil = () => { $('#vcl').innerHTML = items.length ? '<div class="card" style="margin-top:4px">' + items.map((x, i) => '<button class="btn ghost blk" style="justify-content:flex-start;text-align:left" data-pi="' + i + '">' + esc(x.nama) + ' · RM ' + esc(x.rm || '-') + ' · ' + esc(x.nik || '') + '</button>').join('') + '</div>' : ''; };
@@ -156,7 +207,7 @@ page('/vx/:kode', { pub: true, title: 'Bukti Pendaftaran Vaksin', async render(e
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) path += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
   const baris = (l, v) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line,#e2dccb);text-align:left"><span class="muted">' + l + '</span><b style="text-align:right">' + v + '</b></div>';
   c.innerHTML = '<div style="color:var(--gold,#b08a3e);font-family:Georgia,serif;letter-spacing:2px;font-size:13px">' + esc((d.institusi || '').toUpperCase()) + '</div><h2 style="margin:6px 0 4px">Bukti Pendaftaran<br>Vaksin Internasional</h2><span class="chip">● Terdaftar</span>' +
-    '<div style="margin-top:16px">' + baris('Nama', esc(d.nama)) + baris('Tanggal pelayanan', esc(tglHari(d.tanggal))) + baris('Nomor pendaftaran', '<span class="code">' + esc(d.nomor) + '</span>') + '</div>' +
+    '<div style="margin-top:16px">' + baris('Nama', esc(d.nama)) + baris('Tanggal pelayanan', esc(tglHari(d.tanggal))) + (d.jam ? baris('Jam pelayanan', esc(d.jam) + ' WIB') : '') + baris('Nomor pendaftaran', '<span class="code">' + esc(d.nomor) + '</span>') + '</div>' +
     '<div style="margin:16px auto 4px;width:170px"><svg viewBox="0 0 ' + (n + q * 2) + ' ' + (n + q * 2) + '" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR bukti pendaftaran"><rect width="100%" height="100%" fill="#fff"/><path d="' + path + '" fill="#0b1b3a"/></svg></div><div class="muted" style="letter-spacing:2px;font-size:12px">' + esc(d.nomor) + '</div>' +
     (d.catatan ? '<div style="text-align:left;margin-top:16px;background:#fbf5e3;border:1px solid #e6d48a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5"><b>Persiapan</b><br>' + esc(d.catatan).replace(/\n/g, '<br>') + '</div>' : '') +
     '<div class="muted" style="font-size:11.5px;margin-top:14px">Ini bukti pendaftaran, bukan sertifikat vaksin (ICV).</div>';
